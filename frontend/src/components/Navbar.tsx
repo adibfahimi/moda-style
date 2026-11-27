@@ -2,10 +2,12 @@ import { A, useNavigate } from "@solidjs/router";
 import { Show, createSignal } from "solid-js";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
+import { useWishlist } from "../context/WishlistContext";
 
 export default function Navbar() {
   const auth = useAuth();
   const cart = useCart();
+  const wishlist = useWishlist();
   const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = createSignal("");
 
@@ -110,6 +112,9 @@ export default function Navbar() {
                   <li>
                     <A href="/orders">Orders</A>
                   </li>
+                  <li>
+                    <A href="/wishlist">Wishlist</A>
+                  </li>
                   <Show when={auth.user?.role === "admin"}>
                     <li>
                       <A href="/admin">Admin Dashboard</A>
@@ -171,23 +176,31 @@ export default function Navbar() {
             </form>
 
             <A
-              href="/products"
+              href="/wishlist"
               class="btn btn-ghost btn-circle hidden md:inline-flex"
+              aria-label="Wishlist"
             >
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                class="h-5 w-5"
-                fill="none"
-                viewBox="0 0 24 24"
-                stroke="currentColor"
-              >
-                <path
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  stroke-width="2"
-                  d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
-                />
-              </svg>
+              <div class="indicator">
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="h-5 w-5"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                >
+                  <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="2"
+                    d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"
+                  />
+                </svg>
+                <Show when={wishlist.count > 0}>
+                  <span class="badge badge-sm badge-secondary indicator-item">
+                    {wishlist.count}
+                  </span>
+                </Show>
+              </div>
             </A>
 
             <A href="/cart" class="btn btn-ghost btn-circle">
@@ -251,6 +264,9 @@ export default function Navbar() {
                   </li>
                   <li>
                     <A href="/orders">Orders</A>
+                  </li>
+                  <li>
+                    <A href="/wishlist">Wishlist</A>
                   </li>
                   <Show when={auth.user?.role === "admin"}>
                     <li>

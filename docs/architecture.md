@@ -113,6 +113,8 @@ The SPA is SolidJS + TypeScript, bundled by Vite. Routing is handled by
 
 - `frontend/src/context/AuthContext.tsx` owns the logged‑in user and token.
 - `frontend/src/context/CartContext.tsx` owns cart state and reacts to auth changes.
+- `frontend/src/context/WishlistContext.tsx` owns saved products, keeps the
+  navbar badge in sync and surfaces toggle failures as a toast.
 - `frontend/src/services/*` is the single place where HTTP calls live; UI
   components never call `fetch` directly.
 - `frontend/src/config/api.ts` resolves each service URL: explicit

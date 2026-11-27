@@ -5,6 +5,7 @@ import "./index.css";
 import { Router, Route, useLocation } from "@solidjs/router";
 import { AuthProvider } from "./context/AuthContext";
 import { CartProvider } from "./context/CartContext";
+import { WishlistProvider } from "./context/WishlistContext";
 import Footer from "./components/Footer";
 import Home from "./pages/Home";
 import Login from "./pages/Login";
@@ -13,6 +14,7 @@ import Products from "./pages/Products";
 import ProductDetail from "./pages/ProductDetail";
 import Profile from "./pages/Profile";
 import Cart from "./pages/Cart";
+import Wishlist from "./pages/Wishlist";
 import Checkout from "./pages/Checkout";
 import Orders from "./pages/Orders";
 import OrderDetail from "./pages/OrderDetail";
@@ -46,12 +48,14 @@ function Root(props: any) {
   return (
     <AuthProvider>
       <CartProvider>
-        <div class="flex min-h-screen flex-col">
-          <main class="flex-1">{props.children}</main>
-          <Show when={!shouldHideFooter()}>
-            <Footer />
-          </Show>
-        </div>
+        <WishlistProvider>
+          <div class="flex min-h-screen flex-col">
+            <main class="flex-1">{props.children}</main>
+            <Show when={!shouldHideFooter()}>
+              <Footer />
+            </Show>
+          </div>
+        </WishlistProvider>
       </CartProvider>
     </AuthProvider>
   );
@@ -71,6 +75,7 @@ render(
       <Route path="/products/:id" component={ProductDetail} />
       <Route path="/profile" component={Profile} />
       <Route path="/cart" component={Cart} />
+      <Route path="/wishlist" component={Wishlist} />
       <Route path="/checkout" component={Checkout} />
       <Route path="/orders" component={Orders} />
       <Route path="/orders/:id" component={OrderDetail} />

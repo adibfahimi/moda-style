@@ -325,6 +325,8 @@ code they cover (`*.test.ts` / `*.test.tsx`) and are configured in
 | `src/config/api.test.ts`          | Service URL resolution (env override, dev, origin)  |
 | `src/services/*.test.ts`          | Every service module: URLs, verbs, bodies, failures |
 | `src/components/admin/*.test.tsx` | `StatsCard`, `Pagination`, `Modal` via Solid Testing Library |
+| `src/components/WishlistButton.test.tsx` | Guest redirect, toggle calls and busy state  |
+| `src/context/WishlistContext.test.tsx`   | Loading, refresh after toggle and error toast |
 
 Service modules are tested through a `fetch` stand-in (`installFetchMock`), so
 assertions cover the request that would go over the wire — method, path, query

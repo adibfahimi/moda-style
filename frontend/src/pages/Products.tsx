@@ -7,6 +7,7 @@ import {
 } from "solid-js";
 import { A, useSearchParams } from "@solidjs/router";
 import Navbar from "../components/Navbar";
+import WishlistButton from "../components/WishlistButton";
 import { productService } from "../services/productService";
 import type { Category } from "../types";
 
@@ -312,93 +313,99 @@ export default function Products() {
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
               <For each={products()}>
                 {(product) => (
-                  <A
-                    href={`/products/${product.id}`}
-                    class="card bg-base-100 border border-base-200 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 group"
-                  >
-                    <figure class="h-56 overflow-hidden bg-base-200">
-                      <img
-                        src={product.image_url || "/favicon.svg"}
-                        alt={product.name}
-                        class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </figure>
-                    <div class="card-body p-5">
-                      <div class="flex justify-between items-start gap-2">
-                        <h2 class="card-title text-lg leading-tight">
-                          {product.name}
-                        </h2>
-                        <Show
-                          when={product.stock > 0}
-                          fallback={
-                            <div class="badge badge-error badge-sm whitespace-nowrap">
-                              Out of Stock
+                  <div class="relative">
+                    <A
+                      href={`/products/${product.id}`}
+                      class="card bg-base-100 border border-base-200 shadow-sm hover:shadow-xl hover:border-primary/30 transition-all duration-300 group"
+                    >
+                      <figure class="h-56 overflow-hidden bg-base-200">
+                        <img
+                          src={product.image_url || "/favicon.svg"}
+                          alt={product.name}
+                          class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                        />
+                      </figure>
+                      <div class="card-body p-5">
+                        <div class="flex justify-between items-start gap-2">
+                          <h2 class="card-title text-lg leading-tight">
+                            {product.name}
+                          </h2>
+                          <Show
+                            when={product.stock > 0}
+                            fallback={
+                              <div class="badge badge-error badge-sm whitespace-nowrap">
+                                Out of Stock
+                              </div>
+                            }
+                          >
+                            <div class="badge badge-success badge-outline badge-sm whitespace-nowrap">
+                              In Stock
                             </div>
-                          }
-                        >
-                          <div class="badge badge-success badge-outline badge-sm whitespace-nowrap">
-                            In Stock
-                          </div>
-                        </Show>
-                      </div>
-                      <p class="text-sm text-base-content/70 line-clamp-2 mt-2">
-                        {product.description}
-                      </p>
-                      <div class="mt-3 flex items-center gap-2 text-sm">
-                        <Show
-                          when={!productRatings.loading && productRatings()}
-                          fallback={
-                            <div class="h-4 w-28 rounded bg-base-200 animate-pulse" />
-                          }
-                        >
-                          {(() => {
-                            const rating = productRatings()?.[product.id] || {
-                              average: 0,
-                              count: 0,
-                            };
-
-                            return (
-                              <>
-                                <div class="flex items-center">
-                                  <For each={[1, 2, 3, 4, 5]}>
-                                    {(star) => (
-                                      <span
-                                        class={
-                                          star <= Math.round(rating.average)
-                                            ? "text-warning"
-                                            : "text-base-300"
-                                        }
-                                      >
-                                        ★
-                                      </span>
-                                    )}
-                                  </For>
-                                </div>
-                                <span class="font-medium text-base-content/80">
-                                  {rating.count > 0
-                                    ? `${rating.average.toFixed(1)} (${rating.count})`
-                                    : "No reviews"}
-                                </span>
-                              </>
-                            );
-                          })()}
-                        </Show>
-                      </div>
-                      <div class="card-actions justify-between items-end mt-4 pt-4 border-t border-base-200">
-                        <div class="flex flex-col">
-                          <span class="text-xs text-base-content/50 uppercase font-semibold">
-                            Price
-                          </span>
-                          <span class="text-2xl font-bold text-base-content">
-                            ${product.price.toFixed(2)}
-                          </span>
+                          </Show>
                         </div>
-                        <button class="btn btn-primary btn-sm px-6">
-                          View
-                        </button>
+                        <p class="text-sm text-base-content/70 line-clamp-2 mt-2">
+                          {product.description}
+                        </p>
+                        <div class="mt-3 flex items-center gap-2 text-sm">
+                          <Show
+                            when={!productRatings.loading && productRatings()}
+                            fallback={
+                              <div class="h-4 w-28 rounded bg-base-200 animate-pulse" />
+                            }
+                          >
+                            {(() => {
+                              const rating = productRatings()?.[product.id] || {
+                                average: 0,
+                                count: 0,
+                              };
+
+                              return (
+                                <>
+                                  <div class="flex items-center">
+                                    <For each={[1, 2, 3, 4, 5]}>
+                                      {(star) => (
+                                        <span
+                                          class={
+                                            star <= Math.round(rating.average)
+                                              ? "text-warning"
+                                              : "text-base-300"
+                                          }
+                                        >
+                                          ★
+                                        </span>
+                                      )}
+                                    </For>
+                                  </div>
+                                  <span class="font-medium text-base-content/80">
+                                    {rating.count > 0
+                                      ? `${rating.average.toFixed(1)} (${rating.count})`
+                                      : "No reviews"}
+                                  </span>
+                                </>
+                              );
+                            })()}
+                          </Show>
+                        </div>
+                        <div class="card-actions justify-between items-end mt-4 pt-4 border-t border-base-200">
+                          <div class="flex flex-col">
+                            <span class="text-xs text-base-content/50 uppercase font-semibold">
+                              Price
+                            </span>
+                            <span class="text-2xl font-bold text-base-content">
+                              ${product.price.toFixed(2)}
+                            </span>
+                          </div>
+                          <button class="btn btn-primary btn-sm px-6">
+                            View
+                          </button>
+                        </div>
                       </div>
-                    </div>
-                  </A>
+                    </A>
+                    <WishlistButton
+                      productId={product.id}
+                      class="absolute right-3 top-3 z-10"
+                    />
+                  </div>
                 )}
               </For>
             </div>

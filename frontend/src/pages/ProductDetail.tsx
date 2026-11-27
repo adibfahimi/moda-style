@@ -1,6 +1,7 @@
 import { createSignal, createResource, For, Show } from "solid-js";
 import { useParams, useNavigate } from "@solidjs/router";
 import Navbar from "../components/Navbar";
+import WishlistButton from "../components/WishlistButton";
 import { productService } from "../services/productService";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -169,9 +170,12 @@ export default function ProductDetail() {
                 <div class="flex flex-col space-y-6">
                   {/* Header */}
                   <div>
-                    <h1 class="text-5xl font-bold mb-3 tracking-tight">
-                      {p.name}
-                    </h1>
+                    <div class="flex items-start justify-between gap-4">
+                      <h1 class="text-5xl font-bold mb-3 tracking-tight">
+                        {p.name}
+                      </h1>
+                      <WishlistButton productId={p.id} class="mt-2 shrink-0" />
+                    </div>
 
                     <div class="flex items-center gap-3 mb-4">
                       <div class="rating rating-md">
