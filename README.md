@@ -192,6 +192,8 @@ fully understands.
 | `postgres`        | 5432 | Shared PostgreSQL database                                           |
 
 Every service exposes a `GET /health` endpoint returning `{"status":"ok"}`.
+Docker Compose probes it through the binary's `--healthcheck` flag (the runtime
+image is `scratch`, so no shell or `curl` is available inside the container).
 
 
 ---

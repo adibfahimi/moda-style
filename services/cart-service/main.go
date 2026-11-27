@@ -10,6 +10,8 @@ import (
 )
 
 func main() {
+	common.HandleHealthcheckFlag(8003)
+
 	database.Connect()
 	database.Migrate()
 

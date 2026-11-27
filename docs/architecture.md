@@ -38,6 +38,12 @@ separate Go module that depends on `github.com/adibfahimi/moda-style/common`.
 The Dockerfiles build a static (`CGO_ENABLED=0`) binary and ship it in a
 `scratch` image together with the CA bundle.
 
+Because a `scratch` image has no shell, Compose cannot use `curl`/`wget` for
+healthchecks. Every service therefore handles `--healthcheck` before opening a
+database connection: it requests its own `GET /health` endpoint and exits 0 or 1
+(`common.HandleHealthcheckFlag`). Compose marks the containers healthy only when
+the service is actually listening, and Nginx waits for all of them.
+
 ## Shared database
 
 All services open a connection to the same PostgreSQL database using
