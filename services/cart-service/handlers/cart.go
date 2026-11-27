@@ -46,7 +46,7 @@ func GetCart(c *fiber.Ctx) error {
 	}
 
 	// Get product details for each cart item
-	var items []models.CartItemWithProduct
+	items := []models.CartItemWithProduct{}
 	for _, item := range cartItems {
 		var productInfo struct {
 			Name     string
@@ -261,7 +261,7 @@ func GetWishlist(c *fiber.Ctx) error {
 	}
 
 	// Get product details for each wishlist item
-	var items []models.WishlistItemWithProduct
+	items := []models.WishlistItemWithProduct{}
 	for _, item := range wishlistItems {
 		var productInfo struct {
 			Name     string

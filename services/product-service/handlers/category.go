@@ -13,7 +13,7 @@ import (
 // alphabetically, so clients can render the tree without re-sorting. Deleted
 // categories are filtered out automatically by GORM's soft-delete scope.
 func ListCategories(c *fiber.Ctx) error {
-	var categories []models.Category
+	categories := []models.Category{}
 	if err := database.DB.
 		Preload("Parent").
 		Order("parent_id ASC NULLS FIRST").

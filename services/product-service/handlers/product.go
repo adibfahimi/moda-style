@@ -129,7 +129,7 @@ func ListProducts(c *fiber.Ctx) error {
 	query.Count(&total)
 
 	// Get products
-	var products []models.Product
+	products := []models.Product{}
 	if err := query.Offset(offset).Limit(limit).Find(&products).Error; err != nil {
 		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to fetch products")
 	}

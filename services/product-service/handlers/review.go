@@ -50,7 +50,7 @@ func GetProductReviews(c *fiber.Ctx) error {
 	database.DB.Model(&models.Review{}).Where("product_id = ?", productID).Select("AVG(rating)").Scan(&avgRating)
 
 	// Get reviews
-	var reviews []models.Review
+	reviews := []models.Review{}
 	if err := database.DB.Where("product_id = ?", productID).
 		Order("created_at DESC").
 		Offset(offset).

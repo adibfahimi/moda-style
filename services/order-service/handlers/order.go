@@ -332,7 +332,7 @@ func GetMyOrders(c *fiber.Ctx) error {
 		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "User not authenticated"})
 	}
 
-	var orders []models.Order
+	orders := []models.Order{}
 	if err := database.DB.Where("user_id = ?", userID).
 		Preload("Items").
 		Order("created_at DESC").
