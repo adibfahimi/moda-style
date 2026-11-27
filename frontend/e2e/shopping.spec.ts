@@ -46,15 +46,19 @@ test("a shopper can register, save, browse and buy an item", async ({
   await expect(page).toHaveURL(/\/checkout$/);
 
   // Shipping.
-  await page.getByPlaceholder("123 Main St").fill("12 Rue de la Mode");
-  await page.getByPlaceholder("New York").fill("Paris");
-  await page.getByPlaceholder("NY").fill("IDF");
-  await page.getByPlaceholder("10001").fill("75001");
+  await page
+    .getByPlaceholder("123 Main St", { exact: true })
+    .fill("12 Rue de la Mode");
+  await page.getByPlaceholder("New York", { exact: true }).fill("Paris");
+  await page.getByPlaceholder("NY", { exact: true }).fill("IDF");
+  await page.getByPlaceholder("10001", { exact: true }).fill("75001");
   await page.getByRole("button", { name: "Continue to Payment" }).click();
 
   // Simulated payment with Stripe's success test card.
-  await page.getByPlaceholder("John Doe").fill("E2E Shopper");
-  await page.getByPlaceholder("1234 5678 9012 3456").fill("4242424242424242");
+  await page.getByPlaceholder("John Doe", { exact: true }).fill("E2E Shopper");
+  await page
+    .getByPlaceholder("1234 5678 9012 3456", { exact: true })
+    .fill("4242424242424242");
   await page
     .locator("select")
     .nth(0)
@@ -63,7 +67,7 @@ test("a shopper can register, save, browse and buy an item", async ({
     .locator("select")
     .nth(1)
     .selectOption(String(new Date().getFullYear() + 1));
-  await page.getByPlaceholder("123").fill("123");
+  await page.getByPlaceholder("123", { exact: true }).fill("123");
   await page.getByRole("button", { name: /^Pay \$/ }).click();
 
   await expect(page.getByText("Order Confirmed!")).toBeVisible({

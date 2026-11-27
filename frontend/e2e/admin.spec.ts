@@ -14,7 +14,9 @@ test("the seeded admin can inspect the dashboard and catalogue", async ({
   await expect(page).toHaveURL("/");
 
   await page.goto("/admin");
-  await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Dashboard", exact: true }),
+  ).toBeVisible();
   await expect(page.getByText("Total Products")).toBeVisible();
 
   await page.goto("/admin/products");
