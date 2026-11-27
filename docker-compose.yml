@@ -32,6 +32,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8001:8001"
     healthcheck:
@@ -59,6 +60,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8002:8002"
     healthcheck:
@@ -86,6 +88,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8003:8003"
     healthcheck:
@@ -113,6 +116,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8004:8004"
     healthcheck:
@@ -140,6 +144,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD}
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
+      CORS_ORIGINS: "${CORS_ORIGINS:-*}"
     ports:
       - "8005:8005"
     healthcheck:

@@ -276,6 +276,7 @@ Configuration is supplied through environment variables (see `.env.example`).
 | `DB_PASSWORD` | ✔        | –         | PostgreSQL password                  |
 | `DB_NAME`     | ✔        | –         | PostgreSQL database name             |
 | `DB_SSL_MODE` |          | `disable` | GORM/postgres `sslmode`              |
+| `CORS_ORIGINS` |         | `*`       | Comma‑separated allowed browser origins (set explicitly in production) |
 
 Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 

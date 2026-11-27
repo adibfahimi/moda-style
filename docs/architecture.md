@@ -93,6 +93,12 @@ as future work (see [Roadmap](#roadmap)).
 Because verification is stateless, the services never call each other to
 authenticate a request — they only need the shared secret.
 
+Registration, login and password-reset requests share an in-memory rate limiter
+(10 attempts per minute per client IP). Nginx forwards the client address in
+`X-Real-IP`, which `common.ClientIP` prefers over the client-appendable
+`X-Forwarded-For`. Allowed browser origins come from `CORS_ORIGINS`; it defaults
+to `*` for local development and should be an explicit list in production.
+
 ## Request lifecycle (example: place an order)
 
 1. The SPA calls `POST /api/v1/orders` through Nginx.

@@ -22,7 +22,7 @@ func main() {
 
 	// Middleware
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
+		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 	}))
 
