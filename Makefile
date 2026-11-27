@@ -10,6 +10,7 @@ FRONTEND_DIR := frontend
 
 .DEFAULT_GOAL := help
 .PHONY: help test test-common test-services test-cover test-frontend typecheck-frontend \
+        format-frontend format-check-frontend \
         install-frontend build-frontend check fmt vet tidy build \
         run-auth run-product run-cart run-order run-admin up down logs clean
 
@@ -46,6 +47,14 @@ test-frontend:
 typecheck-frontend:
 	cd $(FRONTEND_DIR) && bun run typecheck
 
+## format-frontend: format the SPA source with Prettier
+format-frontend:
+	cd $(FRONTEND_DIR) && bun run format
+
+## format-check-frontend: verify the SPA is Prettier-formatted
+format-check-frontend:
+	cd $(FRONTEND_DIR) && bun run format:check
+
 ## build-frontend: produce the production SPA bundle into frontend/dist
 build-frontend:
 	cd $(FRONTEND_DIR) && bun run build
@@ -54,8 +63,8 @@ build-frontend:
 install-frontend:
 	cd $(FRONTEND_DIR) && bun install --frozen-lockfile
 
-## check: run everything CI runs (vet, all Go tests, frontend types and tests)
-check: vet test test-frontend typecheck-frontend
+## check: run everything CI runs (vet, all Go tests, frontend format, types and tests)
+check: vet test format-check-frontend test-frontend typecheck-frontend
 
 ## fmt: format all Go source with gofmt
 fmt:

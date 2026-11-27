@@ -1,5 +1,11 @@
-import { API_CONFIG, getAuthHeaders } from '../config/api';
-import type { LoginRequest, RegisterRequest, AuthResponse, User, UpdateProfileRequest } from '../types';
+import { API_CONFIG, getAuthHeaders } from "../config/api";
+import type {
+  LoginRequest,
+  RegisterRequest,
+  AuthResponse,
+  User,
+  UpdateProfileRequest,
+} from "../types";
 
 /**
  * Authentication service — thin wrapper around the auth-service HTTP API.
@@ -15,20 +21,23 @@ export const authService = {
    * @throws Error with the backend message, or `Registration failed`.
    */
   async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await fetch(`${API_CONFIG.AUTH_SERVICE}/api/v1/auth/register`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/register`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Registration failed');
+      throw new Error(error.error || "Registration failed");
     }
 
     const result = await response.json();
     if (result.token) {
-      localStorage.setItem('token', result.token);
+      localStorage.setItem("token", result.token);
     }
     return result;
   },
@@ -39,20 +48,23 @@ export const authService = {
    * @throws Error with the backend message, or `Login failed`.
    */
   async login(data: LoginRequest): Promise<AuthResponse> {
-    const response = await fetch(`${API_CONFIG.AUTH_SERVICE}/api/v1/auth/login`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(data),
-    });
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/login`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Login failed');
+      throw new Error(error.error || "Login failed");
     }
 
     const result = await response.json();
     if (result.token) {
-      localStorage.setItem('token', result.token);
+      localStorage.setItem("token", result.token);
     }
     return result;
   },
@@ -65,12 +77,15 @@ export const authService = {
    * generic message.
    */
   async getProfile(): Promise<User> {
-    const response = await fetch(`${API_CONFIG.AUTH_SERVICE}/api/v1/auth/profile`, {
-      headers: getAuthHeaders(),
-    });
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/profile`,
+      {
+        headers: getAuthHeaders(),
+      },
+    );
 
     if (!response.ok) {
-      let message = 'Failed to fetch profile';
+      let message = "Failed to fetch profile";
       try {
         const error = await response.json();
         message = error.error || message;
@@ -89,15 +104,18 @@ export const authService = {
 
   /** Patches the current profile and returns the updated user. */
   async updateProfile(data: UpdateProfileRequest): Promise<User> {
-    const response = await fetch(`${API_CONFIG.AUTH_SERVICE}/api/v1/auth/profile`, {
-      method: 'PATCH',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-    });
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/profile`,
+      {
+        method: "PATCH",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to update profile');
+      throw new Error(error.error || "Failed to update profile");
     }
 
     const result = await response.json();
@@ -106,25 +124,28 @@ export const authService = {
 
   /** Requests a password-reset e-mail for the given address. */
   async resetPassword(email: string): Promise<void> {
-    const response = await fetch(`${API_CONFIG.AUTH_SERVICE}/api/v1/auth/reset-password`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email }),
-    });
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/reset-password`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to send reset email');
+      throw new Error(error.error || "Failed to send reset email");
     }
   },
 
   /** Drops the stored JWT, signing the local session out. */
   logout() {
-    localStorage.removeItem('token');
+    localStorage.removeItem("token");
   },
 
   /** @returns `true` when a JWT is present in `localStorage`. */
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('token');
+    return !!localStorage.getItem("token");
   },
 };

@@ -73,7 +73,7 @@ export default function Products() {
   createEffect(() => {
     // `useSearchParams` types values as `string | string[]`, so normalise first.
     const readParam = (value?: string | string[]) =>
-      (Array.isArray(value) ? value[0] ?? "" : value ?? "").trim();
+      (Array.isArray(value) ? (value[0] ?? "") : (value ?? "")).trim();
 
     const category = readParam(searchParams.category);
     const search = readParam(searchParams.search);

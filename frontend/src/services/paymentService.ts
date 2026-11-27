@@ -11,7 +11,11 @@ export interface PaymentIntent {
   id: string;
   amount: number;
   currency: string;
-  status: 'requires_payment_method' | 'requires_confirmation' | 'succeeded' | 'failed';
+  status:
+    | "requires_payment_method"
+    | "requires_confirmation"
+    | "succeeded"
+    | "failed";
   client_secret: string;
 }
 
@@ -38,18 +42,20 @@ type RemotePaymentResultResponse = {
 } & PaymentResult;
 
 const PAYMENT_SERVICE_URL = import.meta.env.VITE_PAYMENT_SERVICE_URL as
-  | string
-  | undefined;
+  string | undefined;
 
 class LocalPaymentGateway {
-  async createPaymentIntent(amount: number, currency = 'usd'): Promise<PaymentIntent> {
+  async createPaymentIntent(
+    amount: number,
+    currency = "usd",
+  ): Promise<PaymentIntent> {
     await this.delay(500);
 
     const paymentIntent: PaymentIntent = {
       id: `pi_fake_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
       amount: Math.round(amount * 100),
       currency,
-      status: 'requires_payment_method',
+      status: "requires_payment_method",
       client_secret: `pi_fake_secret_${Math.random().toString(36).substr(2, 16)}`,
     };
 
@@ -58,7 +64,7 @@ class LocalPaymentGateway {
 
   async confirmCardPayment(
     clientSecret: string,
-    cardDetails: CardDetails
+    cardDetails: CardDetails,
   ): Promise<PaymentResult> {
     await this.delay(1500);
 
@@ -67,21 +73,21 @@ class LocalPaymentGateway {
     if (!isValidCard) {
       return {
         success: false,
-        paymentIntentId: clientSecret.split('_secret_')[0],
-        error: 'Your card was declined. Please try a different payment method.',
+        paymentIntentId: clientSecret.split("_secret_")[0],
+        error: "Your card was declined. Please try a different payment method.",
       };
     }
 
     return {
       success: true,
-      paymentIntentId: clientSecret.split('_secret_')[0],
+      paymentIntentId: clientSecret.split("_secret_")[0],
     };
   }
 
   private validateCard(cardDetails: CardDetails): boolean {
     const { number, expMonth, expYear, cvc } = cardDetails;
 
-    if (number === '4000000000000002') {
+    if (number === "4000000000000002") {
       return false;
     }
 
@@ -106,45 +112,58 @@ class LocalPaymentGateway {
   }
 
   private delay(ms: number): Promise<void> {
-    return new Promise(resolve => setTimeout(resolve, ms));
+    return new Promise((resolve) => setTimeout(resolve, ms));
   }
 }
 
 const localGateway = new LocalPaymentGateway();
 
-const createRemotePaymentIntent = async (amount: number): Promise<PaymentIntent> => {
-  const response = await fetch(`${PAYMENT_SERVICE_URL}/api/v1/payments/intents`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
+const createRemotePaymentIntent = async (
+  amount: number,
+): Promise<PaymentIntent> => {
+  const response = await fetch(
+    `${PAYMENT_SERVICE_URL}/api/v1/payments/intents`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        amount: Math.round(amount * 100),
+        currency: "usd",
+      }),
     },
-    body: JSON.stringify({ amount: Math.round(amount * 100), currency: 'usd' }),
-  });
+  );
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Failed to create payment intent');
+    throw new Error(error.error || "Failed to create payment intent");
   }
 
   const result: RemotePaymentIntentResponse = await response.json();
-  return result.payment_intent || result.paymentIntent || (result as PaymentIntent);
+  return (
+    result.payment_intent || result.paymentIntent || (result as PaymentIntent)
+  );
 };
 
 const confirmRemotePayment = async (
   clientSecret: string,
   cardDetails: CardDetails,
 ): Promise<PaymentResult> => {
-  const response = await fetch(`${PAYMENT_SERVICE_URL}/api/v1/payments/confirm`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
+  const response = await fetch(
+    `${PAYMENT_SERVICE_URL}/api/v1/payments/confirm`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ client_secret: clientSecret, card: cardDetails }),
     },
-    body: JSON.stringify({ client_secret: clientSecret, card: cardDetails }),
-  });
+  );
 
   if (!response.ok) {
     const error = await response.json();
-    throw new Error(error.error || 'Failed to process payment');
+    throw new Error(error.error || "Failed to process payment");
   }
 
   const result: RemotePaymentResultResponse = await response.json();
@@ -166,7 +185,7 @@ export const paymentService = {
 
   async processPayment(
     clientSecret: string,
-    cardDetails: CardDetails
+    cardDetails: CardDetails,
   ): Promise<PaymentResult> {
     if (!PAYMENT_SERVICE_URL) {
       return localGateway.confirmCardPayment(clientSecret, cardDetails);
@@ -181,8 +200,8 @@ export const paymentService = {
   },
 
   validateCardNumber(cardNumber: string): boolean {
-    const digits = cardNumber.replace(/\D/g, '');
-    
+    const digits = cardNumber.replace(/\D/g, "");
+
     if (digits.length < 13 || digits.length > 19) {
       return false;
     }

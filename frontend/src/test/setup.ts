@@ -1,5 +1,5 @@
-import { afterEach } from 'vitest';
-import { cleanup } from '@solidjs/testing-library';
+import { afterEach } from "vitest";
+import { cleanup } from "@solidjs/testing-library";
 
 /**
  * Solid keeps rendered trees mounted for the lifetime of the process, so every

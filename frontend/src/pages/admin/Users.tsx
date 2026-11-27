@@ -1,30 +1,47 @@
-import { createSignal, createResource, Show } from 'solid-js';
-import { getUsers, getUserAnalytics, updateUser, banUser, unbanUser } from '../../services/adminService';
-import type { UserStats, UserAnalytics } from '../../types';
-import DataTable from '../../components/admin/DataTable';
-import Pagination from '../../components/admin/Pagination';
-import Modal, { useModal } from '../../components/admin/Modal';
-import StatsCard from '../../components/admin/StatsCard';
+import { createSignal, createResource, Show } from "solid-js";
+import {
+  getUsers,
+  getUserAnalytics,
+  updateUser,
+  banUser,
+  unbanUser,
+} from "../../services/adminService";
+import type { UserStats, UserAnalytics } from "../../types";
+import DataTable from "../../components/admin/DataTable";
+import Pagination from "../../components/admin/Pagination";
+import Modal, { useModal } from "../../components/admin/Modal";
+import StatsCard from "../../components/admin/StatsCard";
 
 export default function AdminUsers() {
   const [page, setPage] = createSignal(1);
   const [limit] = createSignal(20);
-  const [roleFilter, setRoleFilter] = createSignal('');
-  const [searchQuery, setSearchQuery] = createSignal('');
+  const [roleFilter, setRoleFilter] = createSignal("");
+  const [searchQuery, setSearchQuery] = createSignal("");
   const [selectedUser, setSelectedUser] = createSignal<UserStats | null>(null);
-  const [editForm, setEditForm] = createSignal({ name: '', email: '', role: '' });
-  const [error, setError] = createSignal('');
-  const [success, setSuccess] = createSignal('');
+  const [editForm, setEditForm] = createSignal({
+    name: "",
+    email: "",
+    role: "",
+  });
+  const [error, setError] = createSignal("");
+  const [success, setSuccess] = createSignal("");
 
   const editModal = useModal();
   const banModal = useModal();
 
   const [users, { refetch: refetchUsers }] = createResource(
-    () => ({ page: page(), limit: limit(), role: roleFilter(), search: searchQuery() }),
-    async (params) => await getUsers(params)
+    () => ({
+      page: page(),
+      limit: limit(),
+      role: roleFilter(),
+      search: searchQuery(),
+    }),
+    async (params) => await getUsers(params),
   );
 
-  const [analytics] = createResource<{ analytics: UserAnalytics }>(getUserAnalytics);
+  const [analytics] = createResource<{ analytics: UserAnalytics }>(
+    getUserAnalytics,
+  );
 
   const handleEdit = (user: UserStats) => {
     setSelectedUser(user);
@@ -51,87 +68,93 @@ export default function AdminUsers() {
 
   const submitEdit = async (e: Event) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       await updateUser(selectedUser()!.id, editForm());
-      setSuccess('User updated successfully');
+      setSuccess("User updated successfully");
       setTimeout(() => {
         editModal.close();
         refetchUsers();
-        setSuccess('');
+        setSuccess("");
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Failed to update user');
+      setError(err.message || "Failed to update user");
     }
   };
 
   const confirmBanToggle = async () => {
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       const user = selectedUser()!;
       if (user.banned) {
         await unbanUser(user.id);
-        setSuccess('User unbanned successfully');
+        setSuccess("User unbanned successfully");
       } else {
         await banUser(user.id);
-        setSuccess('User banned successfully');
+        setSuccess("User banned successfully");
       }
       setTimeout(() => {
         banModal.close();
         refetchUsers();
-        setSuccess('');
+        setSuccess("");
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Failed to update user ban status');
+      setError(err.message || "Failed to update user ban status");
     }
   };
 
   const columns = [
-    { key: 'id', label: 'ID' },
-    { key: 'name', label: 'Name' },
-    { key: 'email', label: 'Email' },
+    { key: "id", label: "ID" },
+    { key: "name", label: "Name" },
+    { key: "email", label: "Email" },
     {
-      key: 'role',
-      label: 'Role',
+      key: "role",
+      label: "Role",
       render: (user: UserStats) => (
-        <span class={`badge ${user.role === 'admin' ? 'badge-primary' : 'badge-ghost'}`}>
+        <span
+          class={`badge ${user.role === "admin" ? "badge-primary" : "badge-ghost"}`}
+        >
           {user.role}
         </span>
       ),
     },
     {
-      key: 'banned',
-      label: 'Status',
+      key: "banned",
+      label: "Status",
       render: (user: UserStats) => (
-        <span class={`badge ${user.banned ? 'badge-error' : 'badge-success'}`}>
-          {user.banned ? 'Banned' : 'Active'}
+        <span class={`badge ${user.banned ? "badge-error" : "badge-success"}`}>
+          {user.banned ? "Banned" : "Active"}
         </span>
       ),
     },
-    { key: 'review_count', label: 'Reviews' },
-    { key: 'wishlist_count', label: 'Wishlist' },
+    { key: "review_count", label: "Reviews" },
+    { key: "wishlist_count", label: "Wishlist" },
     {
-      key: 'created_at',
-      label: 'Joined',
-      render: (user: UserStats) => new Date(user.created_at).toLocaleDateString(),
+      key: "created_at",
+      label: "Joined",
+      render: (user: UserStats) =>
+        new Date(user.created_at).toLocaleDateString(),
     },
     {
-      key: 'actions',
-      label: 'Actions',
+      key: "actions",
+      label: "Actions",
       render: (user: UserStats) => (
         <div class="flex gap-2">
-          <button class="btn btn-sm btn-primary" onClick={() => handleEdit(user)}>
+          <button
+            class="btn btn-sm btn-primary"
+            onClick={() => handleEdit(user)}
+          >
             Edit
           </button>
-          <button 
-            class={`btn btn-sm ${user.banned ? 'btn-success' : 'btn-warning'}`}
+          <button
+            class={`btn btn-sm ${user.banned ? "btn-success" : "btn-warning"}`}
             onClick={() => handleBanToggle(user)}
           >
-            {user.banned ? 'Unban' : 'Ban'}
+            {user.banned ? "Unban" : "Ban"}
           </button>
         </div>
       ),
@@ -198,7 +221,11 @@ export default function AdminUsers() {
               />
             </div>
             <div class="form-control w-full sm:w-48">
-              <select class="select select-bordered" onChange={handleRoleFilter} value={roleFilter()}>
+              <select
+                class="select select-bordered"
+                onChange={handleRoleFilter}
+                value={roleFilter()}
+              >
                 <option value="">All Roles</option>
                 <option value="user">User</option>
                 <option value="admin">Admin</option>
@@ -231,7 +258,11 @@ export default function AdminUsers() {
       </div>
 
       {/* Edit Modal */}
-      <Modal title="Edit User" isOpen={editModal.isOpen()} onClose={editModal.close}>
+      <Modal
+        title="Edit User"
+        isOpen={editModal.isOpen()}
+        onClose={editModal.close}
+      >
         <form onSubmit={submitEdit} class="space-y-4">
           <Show when={error()}>
             <div class="alert alert-error">{error()}</div>
@@ -248,7 +279,9 @@ export default function AdminUsers() {
               type="text"
               class="input input-bordered"
               value={editForm().name}
-              onInput={(e) => setEditForm({ ...editForm(), name: e.currentTarget.value })}
+              onInput={(e) =>
+                setEditForm({ ...editForm(), name: e.currentTarget.value })
+              }
               required
             />
           </div>
@@ -261,7 +294,9 @@ export default function AdminUsers() {
               type="email"
               class="input input-bordered"
               value={editForm().email}
-              onInput={(e) => setEditForm({ ...editForm(), email: e.currentTarget.value })}
+              onInput={(e) =>
+                setEditForm({ ...editForm(), email: e.currentTarget.value })
+              }
               required
             />
           </div>
@@ -273,7 +308,9 @@ export default function AdminUsers() {
             <select
               class="select select-bordered"
               value={editForm().role}
-              onChange={(e) => setEditForm({ ...editForm(), role: e.currentTarget.value })}
+              onChange={(e) =>
+                setEditForm({ ...editForm(), role: e.currentTarget.value })
+              }
             >
               <option value="user">User</option>
               <option value="admin">Admin</option>
@@ -281,7 +318,11 @@ export default function AdminUsers() {
           </div>
 
           <div class="flex justify-end gap-2 mt-6">
-            <button type="button" class="btn btn-ghost" onClick={editModal.close}>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onClick={editModal.close}
+            >
               Cancel
             </button>
             <button type="submit" class="btn btn-primary">
@@ -292,10 +333,10 @@ export default function AdminUsers() {
       </Modal>
 
       {/* Ban/Unban Confirmation Modal */}
-      <Modal 
-        title={selectedUser()?.banned ? "Unban User" : "Ban User"} 
-        isOpen={banModal.isOpen()} 
-        onClose={banModal.close} 
+      <Modal
+        title={selectedUser()?.banned ? "Unban User" : "Ban User"}
+        isOpen={banModal.isOpen()}
+        onClose={banModal.close}
         size="sm"
       >
         <Show when={error()}>
@@ -308,13 +349,15 @@ export default function AdminUsers() {
         <p class="mb-6">
           {selectedUser()?.banned ? (
             <>
-              Are you sure you want to unban user <strong>{selectedUser()?.name}</strong>? 
-              This will restore their access to the platform.
+              Are you sure you want to unban user{" "}
+              <strong>{selectedUser()?.name}</strong>? This will restore their
+              access to the platform.
             </>
           ) : (
             <>
-              Are you sure you want to permanently ban user <strong>{selectedUser()?.name}</strong>? 
-              They will no longer be able to access the platform.
+              Are you sure you want to permanently ban user{" "}
+              <strong>{selectedUser()?.name}</strong>? They will no longer be
+              able to access the platform.
             </>
           )}
         </p>
@@ -323,11 +366,11 @@ export default function AdminUsers() {
           <button class="btn btn-ghost" onClick={banModal.close}>
             Cancel
           </button>
-          <button 
-            class={`btn ${selectedUser()?.banned ? 'btn-success' : 'btn-warning'}`}
+          <button
+            class={`btn ${selectedUser()?.banned ? "btn-success" : "btn-warning"}`}
             onClick={confirmBanToggle}
           >
-            {selectedUser()?.banned ? 'Unban User' : 'Ban User'}
+            {selectedUser()?.banned ? "Unban User" : "Ban User"}
           </button>
         </div>
       </Modal>

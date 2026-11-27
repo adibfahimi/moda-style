@@ -1,13 +1,17 @@
-import { createResource, Show, For } from 'solid-js';
-import { getDashboardStats, getRecentActivity } from '../../services/adminService';
-import type { DashboardStats, RecentActivity } from '../../types';
-import StatsCard from '../../components/admin/StatsCard';
+import { createResource, Show, For } from "solid-js";
+import {
+  getDashboardStats,
+  getRecentActivity,
+} from "../../services/adminService";
+import type { DashboardStats, RecentActivity } from "../../types";
+import StatsCard from "../../components/admin/StatsCard";
 
 export default function AdminDashboard() {
   const [stats] = createResource<{ stats: DashboardStats }>(getDashboardStats);
-  const [activity] = createResource<{ activities: RecentActivity[]; count: number }>(
-    () => getRecentActivity(10)
-  );
+  const [activity] = createResource<{
+    activities: RecentActivity[];
+    count: number;
+  }>(() => getRecentActivity(10));
 
   const formatDate = (dateString: string) => {
     return new Date(dateString).toLocaleString();
@@ -91,9 +95,9 @@ export default function AdminDashboard() {
                   {(item) => (
                     <div class="flex items-start gap-4 p-4 rounded-lg bg-base-200">
                       <div class="text-2xl">
-                        {item.type === 'user_registered' && '👤'}
-                        {item.type === 'product_created' && '🛍️'}
-                        {item.type === 'review_added' && '⭐'}
+                        {item.type === "user_registered" && "👤"}
+                        {item.type === "product_created" && "🛍️"}
+                        {item.type === "review_added" && "⭐"}
                       </div>
                       <div class="flex-1">
                         <p class="font-medium">{item.description}</p>

@@ -1,5 +1,10 @@
-import { API_CONFIG, getAuthHeaders } from '../config/api';
-import type { CartResponse, AddToCartRequest, UpdateCartItemRequest, WishlistResponse } from '../types';
+import { API_CONFIG, getAuthHeaders } from "../config/api";
+import type {
+  CartResponse,
+  AddToCartRequest,
+  UpdateCartItemRequest,
+  WishlistResponse,
+} from "../types";
 
 /**
  * Cart service — the signed-in shopper's cart and wishlist.
@@ -16,7 +21,7 @@ export const cartService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to fetch cart');
+      throw new Error(error.error || "Failed to fetch cart");
     }
 
     return response.json();
@@ -24,51 +29,57 @@ export const cartService = {
 
   async addToCart(data: AddToCartRequest): Promise<void> {
     const response = await fetch(`${API_CONFIG.CART_SERVICE}/api/v1/cart`, {
-      method: 'POST',
+      method: "POST",
       headers: getAuthHeaders(),
       body: JSON.stringify(data),
     });
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to add to cart');
+      throw new Error(error.error || "Failed to add to cart");
     }
   },
 
   async updateCartItem(id: number, data: UpdateCartItemRequest): Promise<void> {
-    const response = await fetch(`${API_CONFIG.CART_SERVICE}/api/v1/cart/${id}`, {
-      method: 'PUT',
-      headers: getAuthHeaders(),
-      body: JSON.stringify(data),
-    });
+    const response = await fetch(
+      `${API_CONFIG.CART_SERVICE}/api/v1/cart/${id}`,
+      {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify(data),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to update cart item');
+      throw new Error(error.error || "Failed to update cart item");
     }
   },
 
   async removeFromCart(id: number): Promise<void> {
-    const response = await fetch(`${API_CONFIG.CART_SERVICE}/api/v1/cart/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-    });
+    const response = await fetch(
+      `${API_CONFIG.CART_SERVICE}/api/v1/cart/${id}`,
+      {
+        method: "DELETE",
+        headers: getAuthHeaders(),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to remove from cart');
+      throw new Error(error.error || "Failed to remove from cart");
     }
   },
 
   async clearCart(): Promise<void> {
     const response = await fetch(`${API_CONFIG.CART_SERVICE}/api/v1/cart`, {
-      method: 'DELETE',
+      method: "DELETE",
       headers: getAuthHeaders(),
     });
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to clear cart');
+      throw new Error(error.error || "Failed to clear cart");
     }
   },
 
@@ -79,21 +90,26 @@ export const cartService = {
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to fetch wishlist');
+      throw new Error(error.error || "Failed to fetch wishlist");
     }
 
     return response.json();
   },
 
-  async toggleWishlistItem(productId: number): Promise<{ wishlisted: boolean }> {
-    const response = await fetch(`${API_CONFIG.CART_SERVICE}/api/v1/wishlist/${productId}`, {
-      method: 'POST',
-      headers: getAuthHeaders(),
-    });
+  async toggleWishlistItem(
+    productId: number,
+  ): Promise<{ wishlisted: boolean }> {
+    const response = await fetch(
+      `${API_CONFIG.CART_SERVICE}/api/v1/wishlist/${productId}`,
+      {
+        method: "POST",
+        headers: getAuthHeaders(),
+      },
+    );
 
     if (!response.ok) {
       const error = await response.json();
-      throw new Error(error.error || 'Failed to toggle wishlist');
+      throw new Error(error.error || "Failed to toggle wishlist");
     }
 
     return response.json();

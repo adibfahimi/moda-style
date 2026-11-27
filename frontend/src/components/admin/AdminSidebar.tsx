@@ -1,5 +1,5 @@
-import { A, useLocation } from '@solidjs/router';
-import { Show } from 'solid-js';
+import { A, useLocation } from "@solidjs/router";
+import { Show } from "solid-js";
 
 interface SidebarProps {
   isOpen: boolean;
@@ -10,16 +10,18 @@ export default function AdminSidebar(props: SidebarProps) {
   const location = useLocation();
 
   const isActive = (path: string) => {
-    return location.pathname === path || location.pathname.startsWith(path + '/');
+    return (
+      location.pathname === path || location.pathname.startsWith(path + "/")
+    );
   };
 
   const menuItems = [
-    { path: '/admin', icon: '📊', label: 'Dashboard', exact: true },
-    { path: '/admin/users', icon: '👥', label: 'Users' },
-    { path: '/admin/products', icon: '🛍️', label: 'Products' },
-    { path: '/admin/categories', icon: '📁', label: 'Categories' },
-    { path: '/admin/orders', icon: '📦', label: 'Orders' },
-    { path: '/admin/activity', icon: '📝', label: 'Activity Logs' },
+    { path: "/admin", icon: "📊", label: "Dashboard", exact: true },
+    { path: "/admin/users", icon: "👥", label: "Users" },
+    { path: "/admin/products", icon: "🛍️", label: "Products" },
+    { path: "/admin/categories", icon: "📁", label: "Categories" },
+    { path: "/admin/orders", icon: "📦", label: "Orders" },
+    { path: "/admin/activity", icon: "📝", label: "Activity Logs" },
   ];
 
   return (
@@ -35,7 +37,7 @@ export default function AdminSidebar(props: SidebarProps) {
       {/* Sidebar */}
       <aside
         class={`fixed lg:sticky top-0 left-0 z-50 h-screen w-64 bg-base-200 transition-transform duration-300 ${
-          props.isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          props.isOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"
         }`}
       >
         <div class="flex flex-col h-full">
@@ -58,11 +60,13 @@ export default function AdminSidebar(props: SidebarProps) {
                   <A
                     href={item.path}
                     class={
-                      (item.exact
-                        ? location.pathname === item.path
-                        : isActive(item.path))
-                        ? 'active'
-                        : ''
+                      (
+                        item.exact
+                          ? location.pathname === item.path
+                          : isActive(item.path)
+                      )
+                        ? "active"
+                        : ""
                     }
                     onClick={props.onClose}
                   >

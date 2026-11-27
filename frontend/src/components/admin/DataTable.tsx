@@ -1,4 +1,4 @@
-import { For, Show } from 'solid-js';
+import { For, Show } from "solid-js";
 
 interface Column<T> {
   key: keyof T | string;
@@ -14,10 +14,12 @@ interface DataTableProps<T> {
   onRowClick?: (item: T) => void;
 }
 
-export default function DataTable<T extends { id: number }>(props: DataTableProps<T>) {
+export default function DataTable<T extends { id: number }>(
+  props: DataTableProps<T>,
+) {
   const getValue = (item: T, key: keyof T | string): any => {
-    if (typeof key === 'string' && key.includes('.')) {
-      const keys = key.split('.');
+    if (typeof key === "string" && key.includes(".")) {
+      const keys = key.split(".");
       let value: any = item;
       for (const k of keys) {
         value = value?.[k];
@@ -49,7 +51,9 @@ export default function DataTable<T extends { id: number }>(props: DataTableProp
                       <span class="loading loading-spinner loading-lg"></span>
                     }
                   >
-                    <p class="text-base-content/60">{props.emptyMessage || 'No data available'}</p>
+                    <p class="text-base-content/60">
+                      {props.emptyMessage || "No data available"}
+                    </p>
                   </Show>
                 </td>
               </tr>
@@ -58,7 +62,9 @@ export default function DataTable<T extends { id: number }>(props: DataTableProp
             <For each={props.data}>
               {(item) => (
                 <tr
-                  class={props.onRowClick ? 'cursor-pointer hover:bg-base-200' : ''}
+                  class={
+                    props.onRowClick ? "cursor-pointer hover:bg-base-200" : ""
+                  }
                   onClick={() => props.onRowClick?.(item)}
                 >
                   <For each={props.columns}>

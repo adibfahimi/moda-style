@@ -1,33 +1,53 @@
-import { createSignal, createResource, Show, For } from 'solid-js';
-import { getOrders, getOrderAnalytics, getOrderDetails, updateOrderStatus, deleteOrder } from '../../services/adminService';
-import type { OrderStats, OrderAnalytics, OrderItem } from '../../types';
-import DataTable from '../../components/admin/DataTable';
-import Pagination from '../../components/admin/Pagination';
-import Modal, { useModal } from '../../components/admin/Modal';
-import StatsCard from '../../components/admin/StatsCard';
+import { createSignal, createResource, Show, For } from "solid-js";
+import {
+  getOrders,
+  getOrderAnalytics,
+  getOrderDetails,
+  updateOrderStatus,
+  deleteOrder,
+} from "../../services/adminService";
+import type { OrderStats, OrderAnalytics, OrderItem } from "../../types";
+import DataTable from "../../components/admin/DataTable";
+import Pagination from "../../components/admin/Pagination";
+import Modal, { useModal } from "../../components/admin/Modal";
+import StatsCard from "../../components/admin/StatsCard";
 
 export default function AdminOrders() {
   const [page, setPage] = createSignal(1);
   const [limit] = createSignal(20);
-  const [statusFilter, setStatusFilter] = createSignal('');
-  const [paymentStatusFilter, setPaymentStatusFilter] = createSignal('');
-  const [searchQuery, setSearchQuery] = createSignal('');
-  const [selectedOrder, setSelectedOrder] = createSignal<OrderStats | null>(null);
+  const [statusFilter, setStatusFilter] = createSignal("");
+  const [paymentStatusFilter, setPaymentStatusFilter] = createSignal("");
+  const [searchQuery, setSearchQuery] = createSignal("");
+  const [selectedOrder, setSelectedOrder] = createSignal<OrderStats | null>(
+    null,
+  );
   const [orderItems, setOrderItems] = createSignal<OrderItem[]>([]);
-  const [statusForm, setStatusForm] = createSignal({ status: '', payment_status: '', notes: '' });
-  const [error, setError] = createSignal('');
-  const [success, setSuccess] = createSignal('');
+  const [statusForm, setStatusForm] = createSignal({
+    status: "",
+    payment_status: "",
+    notes: "",
+  });
+  const [error, setError] = createSignal("");
+  const [success, setSuccess] = createSignal("");
 
   const detailsModal = useModal();
   const statusModal = useModal();
   const deleteModal = useModal();
 
   const [orders, { refetch: refetchOrders }] = createResource(
-    () => ({ page: page(), limit: limit(), status: statusFilter(), payment_status: paymentStatusFilter(), search: searchQuery() }),
-    async (params) => await getOrders(params)
+    () => ({
+      page: page(),
+      limit: limit(),
+      status: statusFilter(),
+      payment_status: paymentStatusFilter(),
+      search: searchQuery(),
+    }),
+    async (params) => await getOrders(params),
   );
 
-  const [analytics] = createResource<{ analytics: OrderAnalytics }>(getOrderAnalytics);
+  const [analytics] = createResource<{ analytics: OrderAnalytics }>(
+    getOrderAnalytics,
+  );
 
   const handleViewDetails = async (order: OrderStats) => {
     setSelectedOrder(order);
@@ -36,16 +56,16 @@ export default function AdminOrders() {
       setOrderItems(response.items || []);
       detailsModal.open();
     } catch (err: any) {
-      setError(err.message || 'Failed to load order details');
+      setError(err.message || "Failed to load order details");
     }
   };
 
   const handleUpdateStatus = (order: OrderStats) => {
     setSelectedOrder(order);
-    setStatusForm({ 
-      status: order.status, 
+    setStatusForm({
+      status: order.status,
       payment_status: order.payment_status,
-      notes: order.notes || ''
+      notes: order.notes || "",
     });
     statusModal.open();
   };
@@ -75,67 +95,67 @@ export default function AdminOrders() {
 
   const submitStatusUpdate = async (e: Event) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       await updateOrderStatus(selectedOrder()!.id, statusForm());
-      setSuccess('Order status updated successfully');
+      setSuccess("Order status updated successfully");
       setTimeout(() => {
         statusModal.close();
         refetchOrders();
-        setSuccess('');
+        setSuccess("");
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Failed to update order');
+      setError(err.message || "Failed to update order");
     }
   };
 
   const confirmDelete = async () => {
-    setError('');
-    setSuccess('');
+    setError("");
+    setSuccess("");
 
     try {
       await deleteOrder(selectedOrder()!.id);
-      setSuccess('Order deleted successfully');
+      setSuccess("Order deleted successfully");
       setTimeout(() => {
         deleteModal.close();
         refetchOrders();
-        setSuccess('');
+        setSuccess("");
       }, 1500);
     } catch (err: any) {
-      setError(err.message || 'Failed to delete order');
+      setError(err.message || "Failed to delete order");
     }
   };
 
   const getStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
-      pending: 'badge-warning',
-      processing: 'badge-info',
-      shipped: 'badge-primary',
-      delivered: 'badge-success',
-      cancelled: 'badge-error',
+      pending: "badge-warning",
+      processing: "badge-info",
+      shipped: "badge-primary",
+      delivered: "badge-success",
+      cancelled: "badge-error",
     };
-    return badges[status] || 'badge-ghost';
+    return badges[status] || "badge-ghost";
   };
 
   const getPaymentStatusBadge = (status: string) => {
     const badges: Record<string, string> = {
-      pending: 'badge-warning',
-      paid: 'badge-success',
-      failed: 'badge-error',
-      refunded: 'badge-info',
+      pending: "badge-warning",
+      paid: "badge-success",
+      failed: "badge-error",
+      refunded: "badge-info",
     };
-    return badges[status] || 'badge-ghost';
+    return badges[status] || "badge-ghost";
   };
 
   const columns = [
-    { key: 'order_number', label: 'Order #' },
-    { key: 'user_name', label: 'Customer' },
-    { key: 'user_email', label: 'Email' },
+    { key: "order_number", label: "Order #" },
+    { key: "user_name", label: "Customer" },
+    { key: "user_email", label: "Email" },
     {
-      key: 'status',
-      label: 'Status',
+      key: "status",
+      label: "Status",
       render: (order: OrderStats) => (
         <span class={`badge ${getStatusBadge(order.status)}`}>
           {order.status}
@@ -143,8 +163,8 @@ export default function AdminOrders() {
       ),
     },
     {
-      key: 'payment_status',
-      label: 'Payment',
+      key: "payment_status",
+      label: "Payment",
       render: (order: OrderStats) => (
         <span class={`badge ${getPaymentStatusBadge(order.payment_status)}`}>
           {order.payment_status}
@@ -152,32 +172,42 @@ export default function AdminOrders() {
       ),
     },
     {
-      key: 'total_amount',
-      label: 'Total',
+      key: "total_amount",
+      label: "Total",
       render: (order: OrderStats) => `$${order.total_amount.toFixed(2)}`,
     },
     {
-      key: 'item_count',
-      label: 'Items',
+      key: "item_count",
+      label: "Items",
       render: (order: OrderStats) => order.item_count,
     },
     {
-      key: 'created_at',
-      label: 'Date',
-      render: (order: OrderStats) => new Date(order.created_at).toLocaleDateString(),
+      key: "created_at",
+      label: "Date",
+      render: (order: OrderStats) =>
+        new Date(order.created_at).toLocaleDateString(),
     },
     {
-      key: 'actions',
-      label: 'Actions',
+      key: "actions",
+      label: "Actions",
       render: (order: OrderStats) => (
         <div class="flex gap-2">
-          <button class="btn btn-sm btn-info" onClick={() => handleViewDetails(order)}>
+          <button
+            class="btn btn-sm btn-info"
+            onClick={() => handleViewDetails(order)}
+          >
             View
           </button>
-          <button class="btn btn-sm btn-primary" onClick={() => handleUpdateStatus(order)}>
+          <button
+            class="btn btn-sm btn-primary"
+            onClick={() => handleUpdateStatus(order)}
+          >
             Update
           </button>
-          <button class="btn btn-sm btn-error" onClick={() => handleDelete(order)}>
+          <button
+            class="btn btn-sm btn-error"
+            onClick={() => handleDelete(order)}
+          >
             Delete
           </button>
         </div>
@@ -254,7 +284,11 @@ export default function AdminOrders() {
               />
             </div>
             <div class="form-control">
-              <select class="select select-bordered" onChange={handleStatusFilter} value={statusFilter()}>
+              <select
+                class="select select-bordered"
+                onChange={handleStatusFilter}
+                value={statusFilter()}
+              >
                 <option value="">All Statuses</option>
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
@@ -264,7 +298,11 @@ export default function AdminOrders() {
               </select>
             </div>
             <div class="form-control">
-              <select class="select select-bordered" onChange={handlePaymentStatusFilter} value={paymentStatusFilter()}>
+              <select
+                class="select select-bordered"
+                onChange={handlePaymentStatusFilter}
+                value={paymentStatusFilter()}
+              >
                 <option value="">All Payment Statuses</option>
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
@@ -299,7 +337,12 @@ export default function AdminOrders() {
       </div>
 
       {/* Order Details Modal */}
-      <Modal title="Order Details" isOpen={detailsModal.isOpen()} onClose={detailsModal.close} size="lg">
+      <Modal
+        title="Order Details"
+        isOpen={detailsModal.isOpen()}
+        onClose={detailsModal.close}
+        size="lg"
+      >
         <Show when={selectedOrder()}>
           <div class="space-y-4">
             {/* Order Info */}
@@ -318,23 +361,31 @@ export default function AdminOrders() {
               </div>
               <div>
                 <p class="text-sm text-base-content/60">Status</p>
-                <span class={`badge ${getStatusBadge(selectedOrder()!.status)}`}>
+                <span
+                  class={`badge ${getStatusBadge(selectedOrder()!.status)}`}
+                >
                   {selectedOrder()?.status}
                 </span>
               </div>
               <div>
                 <p class="text-sm text-base-content/60">Payment Status</p>
-                <span class={`badge ${getPaymentStatusBadge(selectedOrder()!.payment_status)}`}>
+                <span
+                  class={`badge ${getPaymentStatusBadge(selectedOrder()!.payment_status)}`}
+                >
                   {selectedOrder()?.payment_status}
                 </span>
               </div>
               <div>
                 <p class="text-sm text-base-content/60">Payment Method</p>
-                <p class="font-semibold">{selectedOrder()?.payment_method || 'N/A'}</p>
+                <p class="font-semibold">
+                  {selectedOrder()?.payment_method || "N/A"}
+                </p>
               </div>
               <div class="col-span-2">
                 <p class="text-sm text-base-content/60">Shipping Address</p>
-                <p class="font-semibold">{selectedOrder()?.shipping_address || 'N/A'}</p>
+                <p class="font-semibold">
+                  {selectedOrder()?.shipping_address || "N/A"}
+                </p>
               </div>
               <Show when={selectedOrder()?.notes}>
                 <div class="col-span-2">
@@ -381,7 +432,9 @@ export default function AdminOrders() {
             <div class="flex justify-end">
               <div class="text-right">
                 <p class="text-sm text-base-content/60">Total Amount</p>
-                <p class="text-2xl font-bold text-primary">${selectedOrder()?.total_amount.toFixed(2)}</p>
+                <p class="text-2xl font-bold text-primary">
+                  ${selectedOrder()?.total_amount.toFixed(2)}
+                </p>
               </div>
             </div>
           </div>
@@ -389,20 +442,44 @@ export default function AdminOrders() {
       </Modal>
 
       {/* Update Status Modal */}
-      <Modal title="Update Order Status" isOpen={statusModal.isOpen()} onClose={statusModal.close}>
+      <Modal
+        title="Update Order Status"
+        isOpen={statusModal.isOpen()}
+        onClose={statusModal.close}
+      >
         <form onSubmit={submitStatusUpdate}>
           <Show when={error()}>
             <div class="alert alert-error shadow-lg mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="stroke-current shrink-0 h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
               <span>{error()}</span>
             </div>
           </Show>
           <Show when={success()}>
             <div class="alert alert-success shadow-lg mb-4">
-              <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="stroke-current shrink-0 h-6 w-6"
+                fill="none"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
               <span>{success()}</span>
             </div>
@@ -416,7 +493,12 @@ export default function AdminOrders() {
               <select
                 class="select select-bordered w-full"
                 value={statusForm().status}
-                onChange={(e) => setStatusForm({ ...statusForm(), status: e.currentTarget.value })}
+                onChange={(e) =>
+                  setStatusForm({
+                    ...statusForm(),
+                    status: e.currentTarget.value,
+                  })
+                }
               >
                 <option value="pending">Pending</option>
                 <option value="processing">Processing</option>
@@ -433,7 +515,12 @@ export default function AdminOrders() {
               <select
                 class="select select-bordered w-full"
                 value={statusForm().payment_status}
-                onChange={(e) => setStatusForm({ ...statusForm(), payment_status: e.currentTarget.value })}
+                onChange={(e) =>
+                  setStatusForm({
+                    ...statusForm(),
+                    payment_status: e.currentTarget.value,
+                  })
+                }
               >
                 <option value="pending">Pending</option>
                 <option value="paid">Paid</option>
@@ -450,14 +537,23 @@ export default function AdminOrders() {
                 placeholder="Add notes about this order..."
                 class="textarea textarea-bordered h-24 resize-none"
                 value={statusForm().notes}
-                onInput={(e) => setStatusForm({ ...statusForm(), notes: e.currentTarget.value })}
+                onInput={(e) =>
+                  setStatusForm({
+                    ...statusForm(),
+                    notes: e.currentTarget.value,
+                  })
+                }
               />
             </div>
           </div>
 
           <div class="divider"></div>
           <div class="flex justify-end gap-3">
-            <button type="button" class="btn btn-ghost" onClick={statusModal.close}>
+            <button
+              type="button"
+              class="btn btn-ghost"
+              onClick={statusModal.close}
+            >
               Cancel
             </button>
             <button type="submit" class="btn btn-primary">
@@ -468,19 +564,44 @@ export default function AdminOrders() {
       </Modal>
 
       {/* Delete Modal */}
-      <Modal title="Delete Order" isOpen={deleteModal.isOpen()} onClose={deleteModal.close} size="sm">
+      <Modal
+        title="Delete Order"
+        isOpen={deleteModal.isOpen()}
+        onClose={deleteModal.close}
+        size="sm"
+      >
         <Show when={error()}>
           <div class="alert alert-error shadow-lg mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="stroke-current shrink-0 h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <span>{error()}</span>
           </div>
         </Show>
         <Show when={success()}>
           <div class="alert alert-success shadow-lg mb-4">
-            <svg xmlns="http://www.w3.org/2000/svg" class="stroke-current shrink-0 h-6 w-6" fill="none" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="stroke-current shrink-0 h-6 w-6"
+              fill="none"
+              viewBox="0 0 24 24"
+            >
+              <path
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                stroke-width="2"
+                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+              />
             </svg>
             <span>{success()}</span>
           </div>
@@ -489,8 +610,19 @@ export default function AdminOrders() {
         <div class="py-4">
           <div class="flex items-center gap-3 mb-4">
             <div class="text-error">
-              <svg xmlns="http://www.w3.org/2000/svg" class="h-12 w-12" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="h-12 w-12"
+                fill="none"
+                viewBox="0 0 24 24"
+                stroke="currentColor"
+              >
+                <path
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  stroke-width="2"
+                  d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                />
               </svg>
             </div>
             <div>
@@ -500,7 +632,8 @@ export default function AdminOrders() {
           </div>
 
           <p class="mb-4">
-            Are you sure you want to delete order <strong class="text-error">{selectedOrder()?.order_number}</strong>?
+            Are you sure you want to delete order{" "}
+            <strong class="text-error">{selectedOrder()?.order_number}</strong>?
           </p>
         </div>
 
@@ -510,8 +643,17 @@ export default function AdminOrders() {
             Cancel
           </button>
           <button class="btn btn-error" onClick={confirmDelete}>
-            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+            <svg
+              xmlns="http://www.w3.org/2000/svg"
+              class="h-5 w-5"
+              viewBox="0 0 20 20"
+              fill="currentColor"
+            >
+              <path
+                fill-rule="evenodd"
+                d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z"
+                clip-rule="evenodd"
+              />
             </svg>
             Delete Order
           </button>

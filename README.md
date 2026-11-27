@@ -102,6 +102,7 @@ via the shared `common.RequireAuth` middleware.
 | Gateway        | Nginx (reverse proxy + SPA fallback)                              |
 | Orchestration  | Docker / Docker Compose                                           |
 | Tests          | Go `testing`, pure‑Go SQLite (`github.com/glebarez/sqlite`), Vitest |
+| Formatting     | `gofmt` (Go), Prettier (SPA)                                      |
 
 ---
 
@@ -154,6 +155,7 @@ bun install
 bun run dev        # Vite dev server with HMR on http://localhost:5173
 bun run test       # Vitest suite (single run)
 bun run typecheck  # tsc --build
+bun run format     # format the SPA with Prettier
 ```
 
 In development the frontend talks to the services directly on `localhost:800x`
@@ -298,6 +300,7 @@ Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 make test               # all Go tests (common + every service)
 make test-frontend      # Vitest suite for the SPA
 make typecheck-frontend # tsc --build for the SPA
+make format-check-frontend # Prettier check for the SPA
 make test-cover         # Go coverage summary
 make check              # everything CI runs
 ```

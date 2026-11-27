@@ -1,8 +1,13 @@
-import { createContext, useContext, type ParentComponent, createEffect } from 'solid-js';
-import { createStore } from 'solid-js/store';
-import type { CartItem, AddToCartRequest } from '../types';
-import { cartService } from '../services/cartService';
-import { useAuth } from './AuthContext';
+import {
+  createContext,
+  useContext,
+  type ParentComponent,
+  createEffect,
+} from "solid-js";
+import { createStore } from "solid-js/store";
+import type { CartItem, AddToCartRequest } from "../types";
+import { cartService } from "../services/cartService";
+import { useAuth } from "./AuthContext";
 
 interface CartState {
   items: CartItem[];
@@ -51,14 +56,14 @@ export const CartProvider: ParentComponent = (props) => {
     try {
       setState({ isLoading: true });
       const cart = await cartService.getCart();
-      setState({ 
-        items: cart.items, 
-        subtotal: cart.subtotal, 
+      setState({
+        items: cart.items,
+        subtotal: cart.subtotal,
         count: cart.count,
         isLoading: false,
       });
     } catch (error) {
-      console.error('Failed to fetch cart:', error);
+      console.error("Failed to fetch cart:", error);
       setState({ isLoading: false });
     }
   };
@@ -92,10 +97,18 @@ export const CartProvider: ParentComponent = (props) => {
   };
 
   const value: CartContextType = {
-    get items() { return state.items; },
-    get subtotal() { return state.subtotal; },
-    get count() { return state.count; },
-    get isLoading() { return state.isLoading; },
+    get items() {
+      return state.items;
+    },
+    get subtotal() {
+      return state.subtotal;
+    },
+    get count() {
+      return state.count;
+    },
+    get isLoading() {
+      return state.isLoading;
+    },
     addToCart,
     updateQuantity,
     removeItem,
@@ -104,9 +117,7 @@ export const CartProvider: ParentComponent = (props) => {
   };
 
   return (
-    <CartContext.Provider value={value}>
-      {props.children}
-    </CartContext.Provider>
+    <CartContext.Provider value={value}>{props.children}</CartContext.Provider>
   );
 };
 

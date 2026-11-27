@@ -24,17 +24,19 @@ export default function Pagination(props: PaginationProps) {
     } else {
       if (props.currentPage <= 4) {
         for (let i = 1; i <= 5; i++) pages.push(i);
-        pages.push('...');
+        pages.push("...");
         pages.push(props.totalPages);
       } else if (props.currentPage >= props.totalPages - 3) {
         pages.push(1);
-        pages.push('...');
-        for (let i = props.totalPages - 4; i <= props.totalPages; i++) pages.push(i);
+        pages.push("...");
+        for (let i = props.totalPages - 4; i <= props.totalPages; i++)
+          pages.push(i);
       } else {
         pages.push(1);
-        pages.push('...');
-        for (let i = props.currentPage - 1; i <= props.currentPage + 1; i++) pages.push(i);
-        pages.push('...');
+        pages.push("...");
+        for (let i = props.currentPage - 1; i <= props.currentPage + 1; i++)
+          pages.push(i);
+        pages.push("...");
         pages.push(props.totalPages);
       }
     }
@@ -47,9 +49,9 @@ export default function Pagination(props: PaginationProps) {
       <div class="text-sm text-base-content/60">
         {props.totalItems && props.itemsPerPage && (
           <span>
-            Showing {(props.currentPage - 1) * props.itemsPerPage + 1} to{' '}
-            {Math.min(props.currentPage * props.itemsPerPage, props.totalItems)} of{' '}
-            {props.totalItems} results
+            Showing {(props.currentPage - 1) * props.itemsPerPage + 1} to{" "}
+            {Math.min(props.currentPage * props.itemsPerPage, props.totalItems)}{" "}
+            of {props.totalItems} results
           </span>
         )}
       </div>
@@ -66,10 +68,10 @@ export default function Pagination(props: PaginationProps) {
         {getPageNumbers().map((page) => (
           <button
             class={`join-item btn btn-sm ${
-              page === props.currentPage ? 'btn-active' : ''
-            } ${page === '...' ? 'btn-disabled' : ''}`}
-            onClick={() => typeof page === 'number' && handlePageChange(page)}
-            disabled={page === '...'}
+              page === props.currentPage ? "btn-active" : ""
+            } ${page === "..." ? "btn-disabled" : ""}`}
+            onClick={() => typeof page === "number" && handlePageChange(page)}
+            disabled={page === "..."}
           >
             {page}
           </button>

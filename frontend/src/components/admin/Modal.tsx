@@ -1,25 +1,25 @@
-import { createSignal, type JSX, Show } from 'solid-js';
+import { createSignal, type JSX, Show } from "solid-js";
 
 interface ModalProps {
   title: string;
   isOpen: boolean;
   onClose: () => void;
   children: JSX.Element;
-  size?: 'sm' | 'md' | 'lg' | 'xl';
+  size?: "sm" | "md" | "lg" | "xl";
 }
 
 export default function Modal(props: ModalProps) {
   const sizeClasses = {
-    sm: 'max-w-sm',
-    md: 'max-w-2xl',
-    lg: 'max-w-4xl',
-    xl: 'max-w-6xl',
+    sm: "max-w-sm",
+    md: "max-w-2xl",
+    lg: "max-w-4xl",
+    xl: "max-w-6xl",
   };
 
   return (
     <Show when={props.isOpen}>
       <div class="modal modal-open">
-        <div class={`modal-box ${sizeClasses[props.size || 'md']}`}>
+        <div class={`modal-box ${sizeClasses[props.size || "md"]}`}>
           <div class="flex items-center justify-between mb-4">
             <h3 class="font-bold text-lg">{props.title}</h3>
             <button

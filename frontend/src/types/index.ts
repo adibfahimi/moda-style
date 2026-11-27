@@ -204,11 +204,11 @@ export interface Order {
   id: number;
   user_id: number;
   order_number: string;
-  status: 'pending' | 'processing' | 'shipped' | 'delivered' | 'cancelled';
+  status: "pending" | "processing" | "shipped" | "delivered" | "cancelled";
   total_amount: number;
   shipping_address: string;
   payment_method: string;
-  payment_status: 'pending' | 'paid' | 'failed' | 'refunded';
+  payment_status: "pending" | "paid" | "failed" | "refunded";
   notes: string;
   created_at: string;
   updated_at: string;
@@ -257,4 +257,3 @@ export interface OrderAnalytics {
   orders_this_week: number;
   orders_this_month: number;
 }
-

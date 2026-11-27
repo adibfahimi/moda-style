@@ -14,11 +14,11 @@
  *   there is no `window`, as in the Vitest environment.
  */
 const getDefaultProductionOrigin = () => {
-  if (typeof window !== 'undefined') {
+  if (typeof window !== "undefined") {
     return window.location.origin;
   }
 
-  return '';
+  return "";
 };
 
 /**
@@ -43,10 +43,19 @@ const resolveServiceUrl = (envUrl: string | undefined, devPort: number) => {
 /** Base URLs of every backend service, keyed by service name. */
 export const API_CONFIG = {
   AUTH_SERVICE: resolveServiceUrl(import.meta.env.VITE_AUTH_SERVICE_URL, 8001),
-  PRODUCT_SERVICE: resolveServiceUrl(import.meta.env.VITE_PRODUCT_SERVICE_URL, 8002),
+  PRODUCT_SERVICE: resolveServiceUrl(
+    import.meta.env.VITE_PRODUCT_SERVICE_URL,
+    8002,
+  ),
   CART_SERVICE: resolveServiceUrl(import.meta.env.VITE_CART_SERVICE_URL, 8003),
-  ADMIN_SERVICE: resolveServiceUrl(import.meta.env.VITE_ADMIN_SERVICE_URL, 8004),
-  ORDER_SERVICE: resolveServiceUrl(import.meta.env.VITE_ORDER_SERVICE_URL, 8005),
+  ADMIN_SERVICE: resolveServiceUrl(
+    import.meta.env.VITE_ADMIN_SERVICE_URL,
+    8004,
+  ),
+  ORDER_SERVICE: resolveServiceUrl(
+    import.meta.env.VITE_ORDER_SERVICE_URL,
+    8005,
+  ),
 };
 
 /**
@@ -59,9 +68,9 @@ export const API_CONFIG = {
  *   a token is present.
  */
 export const getAuthHeaders = () => {
-  const token = localStorage.getItem('token');
+  const token = localStorage.getItem("token");
   return {
-    'Content-Type': 'application/json',
+    "Content-Type": "application/json",
     ...(token && { Authorization: `Bearer ${token}` }),
   };
 };

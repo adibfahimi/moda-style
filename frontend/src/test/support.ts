@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from "vitest";
 
 /** A Vitest mock standing in for the global `fetch`. */
 export type FetchMock = ReturnType<typeof vi.fn<typeof fetch>>;
@@ -37,7 +37,7 @@ export const unparseableResponse = (status = 500): Response =>
     ok: status < 400,
     status,
     json: async () => {
-      throw new SyntaxError('Unexpected token < in JSON at position 0');
+      throw new SyntaxError("Unexpected token < in JSON at position 0");
     },
   }) as unknown as Response;
 
@@ -48,7 +48,7 @@ export const unparseableResponse = (status = 500): Response =>
  */
 export const installFetchMock = (): FetchMock => {
   const mock = vi.fn<typeof fetch>();
-  vi.stubGlobal('fetch', mock);
+  vi.stubGlobal("fetch", mock);
   return mock;
 };
 
@@ -58,9 +58,12 @@ export const installFetchMock = (): FetchMock => {
  * @param mock - Mock returned by {@link installFetchMock}.
  * @param call - Zero-based index of the call to inspect.
  */
-export const fetchCall = (mock: FetchMock, call = 0): { url: string; init: RequestInit } => {
+export const fetchCall = (
+  mock: FetchMock,
+  call = 0,
+): { url: string; init: RequestInit } => {
   const [url, init] = mock.mock.calls[call] ?? [];
-  return { url: String(url ?? ''), init: (init as RequestInit) ?? {} };
+  return { url: String(url ?? ""), init: (init as RequestInit) ?? {} };
 };
 
 /** Reads a JSON request body back off a recorded `fetch` call. */

@@ -1,14 +1,14 @@
-import { createSignal, createResource, Show } from 'solid-js';
-import { getActivityLogs } from '../../services/adminService';
-import type { ActivityLog } from '../../types';
-import DataTable from '../../components/admin/DataTable';
-import Pagination from '../../components/admin/Pagination';
+import { createSignal, createResource, Show } from "solid-js";
+import { getActivityLogs } from "../../services/adminService";
+import type { ActivityLog } from "../../types";
+import DataTable from "../../components/admin/DataTable";
+import Pagination from "../../components/admin/Pagination";
 
 export default function AdminActivityLogs() {
   const [page, setPage] = createSignal(1);
   const [limit] = createSignal(50);
-  const [actionFilter, setActionFilter] = createSignal('');
-  const [resourceFilter, setResourceFilter] = createSignal('');
+  const [actionFilter, setActionFilter] = createSignal("");
+  const [resourceFilter, setResourceFilter] = createSignal("");
 
   const [logs] = createResource(
     () => ({
@@ -17,14 +17,14 @@ export default function AdminActivityLogs() {
       action: actionFilter(),
       resource: resourceFilter(),
     }),
-    getActivityLogs
+    getActivityLogs,
   );
 
   const columns = [
-    { key: 'id', label: 'ID' },
+    { key: "id", label: "ID" },
     {
-      key: 'admin_name',
-      label: 'Admin',
+      key: "admin_name",
+      label: "Admin",
       render: (log: ActivityLog) => (
         <div>
           <div class="font-medium">{log.admin_name}</div>
@@ -33,16 +33,16 @@ export default function AdminActivityLogs() {
       ),
     },
     {
-      key: 'action',
-      label: 'Action',
+      key: "action",
+      label: "Action",
       render: (log: ActivityLog) => (
         <span
           class={`badge ${
-            log.action === 'created'
-              ? 'badge-success'
-              : log.action === 'updated'
-              ? 'badge-info'
-              : 'badge-error'
+            log.action === "created"
+              ? "badge-success"
+              : log.action === "updated"
+                ? "badge-info"
+                : "badge-error"
           }`}
         >
           {log.action}
@@ -50,19 +50,19 @@ export default function AdminActivityLogs() {
       ),
     },
     {
-      key: 'resource',
-      label: 'Resource',
+      key: "resource",
+      label: "Resource",
       render: (log: ActivityLog) => (
         <span class="badge badge-outline">
           {log.resource} #{log.resource_id}
         </span>
       ),
     },
-    { key: 'description', label: 'Description' },
-    { key: 'ip_address', label: 'IP Address' },
+    { key: "description", label: "Description" },
+    { key: "ip_address", label: "IP Address" },
     {
-      key: 'created_at',
-      label: 'Timestamp',
+      key: "created_at",
+      label: "Timestamp",
       render: (log: ActivityLog) => new Date(log.created_at).toLocaleString(),
     },
   ];
@@ -119,8 +119,8 @@ export default function AdminActivityLogs() {
               <button
                 class="btn btn-outline"
                 onClick={() => {
-                  setActionFilter('');
-                  setResourceFilter('');
+                  setActionFilter("");
+                  setResourceFilter("");
                   setPage(1);
                 }}
               >
