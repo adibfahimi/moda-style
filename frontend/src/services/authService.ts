@@ -124,6 +124,35 @@ export const authService = {
   },
 
   /**
+   * Replaces the signed-in user's password after checking the current one.
+   *
+   * @throws Error with the backend message, or `Failed to update password`.
+   */
+  async changePassword(
+    currentPassword: string,
+    newPassword: string,
+  ): Promise<{ message: string }> {
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/password`,
+      {
+        method: "PUT",
+        headers: getAuthHeaders(),
+        body: JSON.stringify({
+          current_password: currentPassword,
+          new_password: newPassword,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to update password");
+    }
+
+    return response.json();
+  },
+
+  /**
    * Requests a password-reset token for the given address.
    *
    * `reset_token` is only present when the backend runs in demo delivery mode

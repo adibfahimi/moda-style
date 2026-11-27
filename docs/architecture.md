@@ -107,6 +107,10 @@ clears the token in one update. No email provider is wired in: for local demos,
 the SPA can open `/reset-password` directly. The flag is off by default, and
 production should replace it with a real mailer.
 
+Signed-in users can also change their password from the profile page through
+`PUT /auth/password`. It requires the current password (so a stolen token alone
+cannot take over the account) and clears any pending reset token.
+
 ## Request lifecycle (example: place an order)
 
 1. The SPA calls `POST /api/v1/orders` through Nginx.

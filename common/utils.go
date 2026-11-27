@@ -3,6 +3,7 @@ package common
 import (
 	"fmt"
 	"strings"
+	"unicode"
 
 	"github.com/go-playground/validator/v10"
 	"github.com/gofiber/fiber/v2"
@@ -30,7 +31,7 @@ func FormatValidationErrors(err error) string {
 	if validationErrs, ok := err.(validator.ValidationErrors); ok {
 		var messages []string
 		for _, e := range validationErrs {
-			field := strings.ToLower(e.Field())
+			field := toSnakeCase(e.Field())
 			switch e.Tag() {
 			case "required":
 				messages = append(messages, fmt.Sprintf("%s is required", field))
@@ -47,6 +48,32 @@ func FormatValidationErrors(err error) string {
 		return strings.Join(messages, ", ")
 	}
 	return "validation failed"
+}
+
+// toSnakeCase converts a Go struct field name to the snake_case form used by
+// the JSON payloads, so validation messages refer to "new_password" rather than
+// "newpassword". Consecutive capitals are treated as one word ("UserID" ->
+// "user_id").
+func toSnakeCase(s string) string {
+	var b strings.Builder
+	runes := []rune(s)
+
+	for i, r := range runes {
+		if unicode.IsUpper(r) {
+			if i > 0 {
+				prev := runes[i-1]
+				nextIsLower := i+1 < len(runes) && unicode.IsLower(runes[i+1])
+				if unicode.IsLower(prev) || unicode.IsDigit(prev) || nextIsLower {
+					b.WriteByte('_')
+				}
+			}
+			b.WriteRune(unicode.ToLower(r))
+			continue
+		}
+		b.WriteRune(r)
+	}
+
+	return b.String()
 }
 
 // SendErrorResponse writes a JSON error envelope ({"error": message}) using the

@@ -213,6 +213,7 @@ All endpoints are namespaced under `/api/v1`. Authenticated endpoints require an
 | POST   | `/api/v1/auth/login`          | –    | Authenticate, returns JWT      |
 | GET    | `/api/v1/auth/profile`        | ✔    | Current user profile           |
 | PATCH  | `/api/v1/auth/profile`        | ✔    | Update name/email              |
+| PUT    | `/api/v1/auth/password`       | ✔    | Change password (current password required) |
 | POST   | `/api/v1/auth/reset-password` | –    | Request a password reset       |
 | POST   | `/api/v1/auth/reset-password/confirm` | – | Set a new password with a reset token |
 

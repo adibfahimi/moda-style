@@ -210,6 +210,56 @@ func UpdateProfile(c *fiber.Ctx) error {
 	})
 }
 
+// changePasswordRequest is the JSON body accepted by ChangePassword.
+type changePasswordRequest struct {
+	CurrentPassword string `json:"current_password" validate:"required"`
+	NewPassword     string `json:"new_password" validate:"required,min=6"`
+}
+
+// ChangePassword replaces the password of the authenticated user.
+//
+// The current password must match, so a stolen token alone cannot lock the
+// owner out. Any pending reset token is cleared because the credential it was
+// issued for no longer exists.
+func ChangePassword(c *fiber.Ctx) error {
+	userID, ok := c.Locals("userID").(uint)
+	if !ok {
+		return common.SendErrorResponse(c, fiber.StatusUnauthorized, "User not authenticated")
+	}
+
+	var req changePasswordRequest
+	if !common.ParseAndValidate(c, &req) {
+		return nil
+	}
+
+	var user models.User
+	if err := database.DB.First(&user, userID).Error; err != nil {
+		return common.SendErrorResponse(c, fiber.StatusNotFound, "User not found")
+	}
+
+	if !user.CheckPassword(req.CurrentPassword) {
+		return common.SendErrorResponse(c, fiber.StatusUnauthorized, "Current password is incorrect")
+	}
+
+	user.Password = req.NewPassword
+	if err := user.HashPassword(); err != nil {
+		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to update password")
+	}
+
+	err := database.DB.Model(&models.User{}).Where("id = ?", user.ID).Updates(map[string]interface{}{
+		"password":           user.Password,
+		"reset_token":        nil,
+		"reset_token_expiry": nil,
+	}).Error
+	if err != nil {
+		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to update password")
+	}
+
+	return common.SendSuccessResponse(c, fiber.StatusOK, fiber.Map{
+		"message": "Password updated successfully",
+	})
+}
+
 // resetPasswordRequest is the JSON body accepted by ResetPassword.
 type resetPasswordRequest struct {
 	Email string `json:"email" validate:"required,email"`

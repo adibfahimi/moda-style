@@ -190,3 +190,20 @@ func TestSendSuccessResponse(t *testing.T) {
 		t.Errorf("ok = %v, want true", got)
 	}
 }
+
+func TestFormatValidationErrors_UsesSnakeCaseFieldNames(t *testing.T) {
+	type multiWordPayload struct {
+		NewPassword string `json:"new_password" validate:"required"`
+		UserID      uint   `json:"user_id" validate:"required"`
+	}
+
+	err := ValidateStruct(multiWordPayload{})
+	if err == nil {
+		t.Fatal("expected the payload to be invalid")
+	}
+
+	want := "new_password is required, user_id is required"
+	if got := FormatValidationErrors(err); got != want {
+		t.Errorf("FormatValidationErrors() = %q, want %q", got, want)
+	}
+}

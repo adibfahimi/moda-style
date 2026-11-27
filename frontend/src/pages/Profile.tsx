@@ -15,6 +15,14 @@ export default function Profile() {
   const [success, setSuccess] = createSignal("");
   const [loading, setLoading] = createSignal(false);
 
+  const [showPasswordForm, setShowPasswordForm] = createSignal(false);
+  const [currentPassword, setCurrentPassword] = createSignal("");
+  const [newPassword, setNewPassword] = createSignal("");
+  const [confirmPassword, setConfirmPassword] = createSignal("");
+  const [passwordError, setPasswordError] = createSignal("");
+  const [passwordSuccess, setPasswordSuccess] = createSignal("");
+  const [passwordLoading, setPasswordLoading] = createSignal(false);
+
   onMount(() => {
     if (!auth.isAuthenticated) {
       navigate("/login");
@@ -62,6 +70,30 @@ export default function Profile() {
   const handleLogout = () => {
     auth.logout();
     navigate("/login");
+  };
+
+  const handlePasswordSubmit = async (event: Event) => {
+    event.preventDefault();
+    setPasswordError("");
+    setPasswordSuccess("");
+
+    if (newPassword() !== confirmPassword()) {
+      setPasswordError("New passwords do not match");
+      return;
+    }
+
+    setPasswordLoading(true);
+    try {
+      await authService.changePassword(currentPassword(), newPassword());
+      setPasswordSuccess("Password updated successfully.");
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+    } catch (err: any) {
+      setPasswordError(err.message || "Failed to update password");
+    } finally {
+      setPasswordLoading(false);
+    }
   };
 
   return (
@@ -325,6 +357,125 @@ export default function Profile() {
                         disabled={loading()}
                       >
                         Cancel
+                      </button>
+                    </div>
+                  </form>
+                </Show>
+              </div>
+            </div>
+
+            <div class="card bg-base-100 shadow-xl border border-base-300/50">
+              <div class="card-body gap-5">
+                <div class="flex flex-wrap items-start justify-between gap-4">
+                  <div>
+                    <h3 class="card-title text-xl">Password &amp; security</h3>
+                    <p class="text-sm text-base-content/60">
+                      Update the password used to sign in to your account.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    class="btn btn-outline btn-sm normal-case"
+                    onClick={() => {
+                      setShowPasswordForm((open) => !open);
+                      setPasswordError("");
+                      setPasswordSuccess("");
+                    }}
+                  >
+                    {showPasswordForm() ? "Cancel" : "Change password"}
+                  </button>
+                </div>
+
+                <Show when={showPasswordForm()}>
+                  <Show when={passwordError()}>
+                    <div class="alert alert-error">
+                      <span class="text-sm">{passwordError()}</span>
+                    </div>
+                  </Show>
+
+                  <Show when={passwordSuccess()}>
+                    <div class="alert alert-success">
+                      <span class="text-sm">{passwordSuccess()}</span>
+                    </div>
+                  </Show>
+
+                  <form
+                    onSubmit={handlePasswordSubmit}
+                    class="grid gap-5 md:grid-cols-3"
+                  >
+                    <div class="form-control">
+                      <label class="label pb-1" for="current-password">
+                        <span class="label-text text-xs font-semibold uppercase tracking-wider opacity-70">
+                          Current password
+                        </span>
+                      </label>
+                      <input
+                        id="current-password"
+                        type="password"
+                        class="input input-bordered bg-base-200/50"
+                        value={currentPassword()}
+                        onInput={(event) =>
+                          setCurrentPassword(event.currentTarget.value)
+                        }
+                        autocomplete="current-password"
+                        required
+                      />
+                    </div>
+
+                    <div class="form-control">
+                      <label class="label pb-1" for="new-password">
+                        <span class="label-text text-xs font-semibold uppercase tracking-wider opacity-70">
+                          New password
+                        </span>
+                      </label>
+                      <input
+                        id="new-password"
+                        type="password"
+                        class="input input-bordered bg-base-200/50"
+                        value={newPassword()}
+                        onInput={(event) =>
+                          setNewPassword(event.currentTarget.value)
+                        }
+                        minlength={6}
+                        autocomplete="new-password"
+                        required
+                      />
+                    </div>
+
+                    <div class="form-control">
+                      <label class="label pb-1" for="confirm-new-password">
+                        <span class="label-text text-xs font-semibold uppercase tracking-wider opacity-70">
+                          Confirm new password
+                        </span>
+                      </label>
+                      <input
+                        id="confirm-new-password"
+                        type="password"
+                        class="input input-bordered bg-base-200/50"
+                        value={confirmPassword()}
+                        onInput={(event) =>
+                          setConfirmPassword(event.currentTarget.value)
+                        }
+                        minlength={6}
+                        autocomplete="new-password"
+                        required
+                      />
+                    </div>
+
+                    <div class="md:col-span-3">
+                      <button
+                        type="submit"
+                        class="btn btn-primary normal-case"
+                        disabled={passwordLoading()}
+                      >
+                        <Show
+                          when={!passwordLoading()}
+                          fallback={
+                            <span class="loading loading-spinner loading-sm"></span>
+                          }
+                        >
+                          Update password
+                        </Show>
                       </button>
                     </div>
                   </form>

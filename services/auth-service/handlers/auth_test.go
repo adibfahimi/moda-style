@@ -78,6 +78,7 @@ func newTestApp() *fiber.App {
 	auth.Post("/login", handlers.Login)
 	auth.Get("/profile", common.RequireAuth, handlers.GetProfile)
 	auth.Patch("/profile", common.RequireAuth, handlers.UpdateProfile)
+	auth.Put("/password", common.RequireAuth, handlers.ChangePassword)
 	auth.Post("/reset-password", handlers.ResetPassword)
 	auth.Post("/reset-password/confirm", handlers.ConfirmPasswordReset)
 
@@ -627,6 +628,100 @@ func TestConfirmPasswordResetValidatesPassword(t *testing.T) {
 		t.Fatalf("expected 400 Bad Request, got %d: %s", status, raw)
 	}
 	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "password must be at least 6 characters" {
+		t.Errorf("unexpected error %q", msg)
+	}
+}
+
+func TestChangePasswordReplacesHashAndClearsResetToken(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+
+	token := register(t, app, "Annie Easley", "annie@example.com", "secret123")
+
+	var user models.User
+	if err := db.Where("email = ?", "annie@example.com").First(&user).Error; err != nil {
+		t.Fatalf("reloading user: %v", err)
+	}
+	pending := "pending-reset-token"
+	future := time.Now().Add(time.Hour)
+	user.ResetToken = &pending
+	user.ResetTokenExpiry = &future
+	if err := db.Save(&user).Error; err != nil {
+		t.Fatalf("seeding reset token: %v", err)
+	}
+
+	status, raw := request(t, app, http.MethodPut, "/api/v1/auth/password",
+		`{"current_password":"secret123","new_password":"newsecret123"}`, token)
+	if status != fiber.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "message"); msg != "Password updated successfully" {
+		t.Errorf("unexpected message %q", msg)
+	}
+
+	var stored models.User
+	if err := db.Where("email = ?", "annie@example.com").First(&stored).Error; err != nil {
+		t.Fatalf("reloading user: %v", err)
+	}
+	if !stored.CheckPassword("newsecret123") {
+		t.Error("expected the new password to be stored")
+	}
+	if stored.CheckPassword("secret123") {
+		t.Error("expected the old password to be replaced")
+	}
+	if stored.ResetToken != nil || stored.ResetTokenExpiry != nil {
+		t.Error("expected pending reset tokens to be cleared")
+	}
+
+	status, _ = request(t, app, http.MethodPost, "/api/v1/auth/login",
+		`{"email":"annie@example.com","password":"newsecret123"}`, "")
+	if status != fiber.StatusOK {
+		t.Fatalf("expected login with the new password to succeed, got %d", status)
+	}
+}
+
+func TestChangePasswordRejectsWrongCurrentPassword(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+
+	token := register(t, app, "Joan Clarke", "joan@example.com", "secret123")
+
+	status, raw := request(t, app, http.MethodPut, "/api/v1/auth/password",
+		`{"current_password":"wrong-password","new_password":"newsecret123"}`, token)
+	if status != fiber.StatusUnauthorized {
+		t.Fatalf("expected 401 Unauthorized, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "Current password is incorrect" {
+		t.Errorf("unexpected error %q", msg)
+	}
+
+	var stored models.User
+	if err := db.Where("email = ?", "joan@example.com").First(&stored).Error; err != nil {
+		t.Fatalf("reloading user: %v", err)
+	}
+	if !stored.CheckPassword("secret123") {
+		t.Error("expected the password to stay unchanged")
+	}
+}
+
+func TestChangePasswordRequiresAuthAndAValidNewPassword(t *testing.T) {
+	newTestDB(t)
+	app := newTestApp()
+
+	token := register(t, app, "Hedy Lamarr", "hedy@example.com", "secret123")
+
+	status, _ := request(t, app, http.MethodPut, "/api/v1/auth/password",
+		`{"current_password":"secret123","new_password":"newsecret123"}`, "")
+	if status != fiber.StatusUnauthorized {
+		t.Fatalf("expected 401 Unauthorized without a token, got %d", status)
+	}
+
+	status, raw := request(t, app, http.MethodPut, "/api/v1/auth/password",
+		`{"current_password":"secret123","new_password":"short"}`, token)
+	if status != fiber.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "new_password must be at least 6 characters" {
 		t.Errorf("unexpected error %q", msg)
 	}
 }

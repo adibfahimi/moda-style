@@ -170,6 +170,40 @@ describe("authService.updateProfile", () => {
   });
 });
 
+describe("authService.changePassword", () => {
+  it("sends the current and new password with the bearer token", async () => {
+    localStorage.setItem("token", "jwt-123");
+    fetchMock.mockResolvedValue(
+      jsonResponse({ message: "Password updated successfully" }),
+    );
+
+    const result = await authService.changePassword(
+      "secret123",
+      "newsecret123",
+    );
+
+    const { url, init } = fetchCall(fetchMock);
+    expect(url).toBe("http://localhost:8001/api/v1/auth/password");
+    expect(init.method).toBe("PUT");
+    expect(init.headers).toMatchObject({ Authorization: "Bearer jwt-123" });
+    expect(jsonBody(init)).toEqual({
+      current_password: "secret123",
+      new_password: "newsecret123",
+    });
+    expect(result.message).toBe("Password updated successfully");
+  });
+
+  it("throws the backend reason when the current password is wrong", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ error: "Current password is incorrect" }, { status: 401 }),
+    );
+
+    await expect(
+      authService.changePassword("wrong", "newsecret123"),
+    ).rejects.toThrow("Current password is incorrect");
+  });
+});
+
 describe("authService.resetPassword", () => {
   it("posts the email address", async () => {
     fetchMock.mockResolvedValue(jsonResponse({ message: "Email sent" }));
