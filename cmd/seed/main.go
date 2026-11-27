@@ -21,6 +21,7 @@ import (
 	"github.com/adibfahimi/moda-style/common"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 // seedUser mirrors the users table owned by auth-service.
@@ -85,7 +86,8 @@ func main() {
 		log.Fatal("refusing to seed demo data with APP_ENV=production (set SEED_CONFIRM=yes to override)")
 	}
 
-	db := common.MustConnectDatabase(common.GetDatabaseConfig())
+	db := common.MustConnectDatabase(common.GetDatabaseConfig()).
+		Session(&gorm.Session{Logger: logger.Discard})
 
 	adminEmail := envOrDefault("SEED_ADMIN_EMAIL", "admin@moda.local")
 	adminPassword := envOrDefault("SEED_ADMIN_PASSWORD", "admin12345")
