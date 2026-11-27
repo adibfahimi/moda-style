@@ -14,7 +14,9 @@ package handlers
 import (
 	"crypto/rand"
 	"encoding/hex"
-	"fmt"
+	"log"
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/adibfahimi/moda-style/common"
@@ -220,18 +222,24 @@ type resetPasswordRequest struct {
 // registered. For a known account a random single-use token valid for one hour
 // is stored on the user record.
 //
-// TODO: deliver the token to the user by email instead of logging it to stdout.
+// Tokens are not emailed yet. In the local demo, set
+// AUTH_RESET_TOKEN_IN_RESPONSE=true and the token is included in the response so
+// the SPA can link straight to the reset page. Leave it unset in production:
+// doing so keeps tokens out of responses until a real email provider is wired
+// in.
 func ResetPassword(c *fiber.Ctx) error {
 	var req resetPasswordRequest
 	if !common.ParseAndValidate(c, &req) {
 		return nil
 	}
 
+	response := fiber.Map{
+		"message": "If the email exists, a password reset link has been sent",
+	}
+
 	var user models.User
 	if err := database.DB.Where("email = ?", req.Email).First(&user).Error; err != nil {
-		return common.SendSuccessResponse(c, fiber.StatusOK, fiber.Map{
-			"message": "If the email exists, a password reset link has been sent",
-		})
+		return common.SendSuccessResponse(c, fiber.StatusOK, response)
 	}
 
 	resetToken, err := generateResetToken()
@@ -247,12 +255,71 @@ func ResetPassword(c *fiber.Ctx) error {
 		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to process reset request")
 	}
 
-	// TODO: In production, send email with reset link containing the token
-	fmt.Printf("Password reset token for %s: %s\n", user.Email, resetToken)
+	// Log the request without the token itself; the token is a credential.
+	log.Printf("password reset requested for %s", user.Email)
+
+	if resetTokenInResponse() {
+		response["reset_token"] = resetToken
+		response["expires_at"] = expiryTime
+	}
+
+	return common.SendSuccessResponse(c, fiber.StatusOK, response)
+}
+
+// confirmResetRequest is the JSON body accepted by ConfirmPasswordReset.
+type confirmResetRequest struct {
+	Token    string `json:"token" validate:"required"`
+	Password string `json:"password" validate:"required,min=6"`
+}
+
+// ConfirmPasswordReset completes the reset flow by consuming a valid token.
+//
+// The token must exist and be unexpired; it is single-use, so the password is
+// updated and the token cleared in one statement. An unknown or expired token
+// returns the same 400 response so callers cannot tell them apart.
+func ConfirmPasswordReset(c *fiber.Ctx) error {
+	var req confirmResetRequest
+	if !common.ParseAndValidate(c, &req) {
+		return nil
+	}
+
+	var user models.User
+	err := database.DB.
+		Where("reset_token = ? AND reset_token_expiry > ?", req.Token, time.Now()).
+		First(&user).Error
+	if err != nil {
+		return common.SendErrorResponse(c, fiber.StatusBadRequest, "Invalid or expired reset token")
+	}
+
+	user.Password = req.Password
+	if err := user.HashPassword(); err != nil {
+		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to reset password")
+	}
+
+	// A map update writes NULL for the cleared token columns; Save would too,
+	// but the map makes the intent explicit and updates only these three fields.
+	err = database.DB.Model(&models.User{}).Where("id = ?", user.ID).Updates(map[string]interface{}{
+		"password":           user.Password,
+		"reset_token":        nil,
+		"reset_token_expiry": nil,
+	}).Error
+	if err != nil {
+		return common.SendErrorResponse(c, fiber.StatusInternalServerError, "Failed to reset password")
+	}
 
 	return common.SendSuccessResponse(c, fiber.StatusOK, fiber.Map{
-		"message": "If the email exists, a password reset link has been sent",
+		"message": "Password updated successfully",
 	})
+}
+
+// resetTokenInResponse reports whether reset tokens may be returned to clients.
+//
+// This is the demo-friendly alternative to an email provider: the SPA can take
+// the token and open the reset page directly. It is opt-in and therefore off by
+// default, because a token in a response is a credential.
+func resetTokenInResponse() bool {
+	enabled, _ := strconv.ParseBool(os.Getenv("AUTH_RESET_TOKEN_IN_RESPONSE"))
+	return enabled
 }
 
 // generateResetToken returns a cryptographically secure password-reset token:

@@ -182,6 +182,19 @@ describe("authService.resetPassword", () => {
     expect(jsonBody(init)).toEqual({ email: "ada@moda.test" });
   });
 
+  it("returns the demo reset token when the backend provides one", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({
+        message: "If the email exists, a password reset link has been sent",
+        reset_token: "a".repeat(64),
+      }),
+    );
+
+    const result = await authService.resetPassword("ada@moda.test");
+
+    expect(result.reset_token).toBe("a".repeat(64));
+  });
+
   it("throws when the request fails", async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ error: "Unknown email" }, { status: 404 }),
@@ -190,6 +203,43 @@ describe("authService.resetPassword", () => {
     await expect(
       authService.resetPassword("missing@moda.test"),
     ).rejects.toThrow("Unknown email");
+  });
+});
+
+describe("authService.confirmPasswordReset", () => {
+  it("posts the token and the new password", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ message: "Password updated successfully" }),
+    );
+
+    const result = await authService.confirmPasswordReset(
+      "reset-token",
+      "newsecret123",
+    );
+
+    const { url, init } = fetchCall(fetchMock);
+    expect(url).toBe(
+      "http://localhost:8001/api/v1/auth/reset-password/confirm",
+    );
+    expect(init.method).toBe("POST");
+    expect(jsonBody(init)).toEqual({
+      token: "reset-token",
+      password: "newsecret123",
+    });
+    expect(result.message).toBe("Password updated successfully");
+  });
+
+  it("throws the backend reason when the token is rejected", async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        { error: "Invalid or expired reset token" },
+        { status: 400 },
+      ),
+    );
+
+    await expect(
+      authService.confirmPasswordReset("stale", "newsecret123"),
+    ).rejects.toThrow("Invalid or expired reset token");
   });
 });
 

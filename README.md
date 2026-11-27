@@ -214,6 +214,7 @@ All endpoints are namespaced under `/api/v1`. Authenticated endpoints require an
 | GET    | `/api/v1/auth/profile`        | ✔    | Current user profile           |
 | PATCH  | `/api/v1/auth/profile`        | ✔    | Update name/email              |
 | POST   | `/api/v1/auth/reset-password` | –    | Request a password reset       |
+| POST   | `/api/v1/auth/reset-password/confirm` | – | Set a new password with a reset token |
 
 ### product-service (8002)
 
@@ -277,6 +278,7 @@ Configuration is supplied through environment variables (see `.env.example`).
 | `DB_NAME`     | ✔        | –         | PostgreSQL database name             |
 | `DB_SSL_MODE` |          | `disable` | GORM/postgres `sslmode`              |
 | `CORS_ORIGINS` |         | `*`       | Comma‑separated allowed browser origins (set explicitly in production) |
+| `AUTH_RESET_TOKEN_IN_RESPONSE` | | `false` | Demo only: return the reset token in the API response so the SPA can link to `/reset-password` without email |
 
 Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 
@@ -328,6 +330,7 @@ code they cover (`*.test.ts` / `*.test.tsx`) and are configured in
 | `src/components/admin/*.test.tsx` | `StatsCard`, `Pagination`, `Modal` via Solid Testing Library |
 | `src/components/WishlistButton.test.tsx` | Guest redirect, toggle calls and busy state  |
 | `src/context/WishlistContext.test.tsx`   | Loading, refresh after toggle and error toast |
+| `src/pages/*Password.test.tsx`           | Forgot/reset forms, demo token link and errors |
 
 Service modules are tested through a `fetch` stand-in (`installFetchMock`), so
 assertions cover the request that would go over the wire — method, path, query

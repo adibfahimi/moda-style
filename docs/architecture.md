@@ -99,6 +99,14 @@ Registration, login and password-reset requests share an in-memory rate limiter
 `X-Forwarded-For`. Allowed browser origins come from `CORS_ORIGINS`; it defaults
 to `*` for local development and should be an explicit list in production.
 
+Password reset is a two-step, token-based flow. `POST /auth/reset-password`
+stores a random single-use token with a one-hour expiry, and
+`POST /auth/reset-password/confirm` validates it, replaces the bcrypt hash and
+clears the token in one update. No email provider is wired in: for local demos,
+`AUTH_RESET_TOKEN_IN_RESPONSE=true` returns the token in the request response so
+the SPA can open `/reset-password` directly. The flag is off by default, and
+production should replace it with a real mailer.
+
 ## Request lifecycle (example: place an order)
 
 1. The SPA calls `POST /api/v1/orders` through Nginx.

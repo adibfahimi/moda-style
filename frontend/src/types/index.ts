@@ -69,6 +69,13 @@ export interface UpdateProfileRequest {
   email?: string;
 }
 
+export interface PasswordResetResponse {
+  message: string;
+  /** Present only when AUTH_RESET_TOKEN_IN_RESPONSE is enabled (demo mode). */
+  reset_token?: string;
+  expires_at?: string;
+}
+
 export interface ApiError {
   error: string;
 }

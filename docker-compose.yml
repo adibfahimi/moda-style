@@ -33,6 +33,8 @@ services:
       DB_NAME: ${DB_NAME}
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGINS: "${CORS_ORIGINS:-*}"
+      # Demo reset delivery: return the token so the SPA can show a reset link.
+      AUTH_RESET_TOKEN_IN_RESPONSE: "${AUTH_RESET_TOKEN_IN_RESPONSE:-false}"
     ports:
       - "8001:8001"
     healthcheck:

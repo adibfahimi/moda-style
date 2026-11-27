@@ -43,6 +43,7 @@ func main() {
 	auth.Get("/profile", common.RequireAuth, handlers.GetProfile)
 	auth.Patch("/profile", common.RequireAuth, handlers.UpdateProfile)
 	auth.Post("/reset-password", authLimiter, handlers.ResetPassword)
+	auth.Post("/reset-password/confirm", authLimiter, handlers.ConfirmPasswordReset)
 
 	common.ListenAndShutdown(app, ":8001")
 }

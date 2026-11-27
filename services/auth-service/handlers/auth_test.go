@@ -79,6 +79,7 @@ func newTestApp() *fiber.App {
 	auth.Get("/profile", common.RequireAuth, handlers.GetProfile)
 	auth.Patch("/profile", common.RequireAuth, handlers.UpdateProfile)
 	auth.Post("/reset-password", handlers.ResetPassword)
+	auth.Post("/reset-password/confirm", handlers.ConfirmPasswordReset)
 
 	return app
 }
@@ -490,5 +491,142 @@ func TestResetPasswordDoesNotRevealUnknownEmails(t *testing.T) {
 	}
 	if msg := stringField(t, decodeJSON(t, raw), "message"); msg != want {
 		t.Errorf("expected message %q, got %q", want, msg)
+	}
+}
+
+func TestResetPasswordKeepsTokenOutOfResponseByDefault(t *testing.T) {
+	newTestDB(t)
+	app := newTestApp()
+
+	register(t, app, "Katherine Johnson", "katherine@example.com", "secret123")
+
+	status, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password",
+		`{"email":"katherine@example.com"}`, "")
+	if status != fiber.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", status, raw)
+	}
+
+	body := decodeJSON(t, raw)
+	if _, ok := body["reset_token"]; ok {
+		t.Fatalf("reset token must not be returned unless explicitly enabled: %v", body)
+	}
+}
+
+func TestResetPasswordReturnsTokenWhenDemoDeliveryIsEnabled(t *testing.T) {
+	newTestDB(t)
+	app := newTestApp()
+
+	register(t, app, "Margaret Hamilton", "margaret@example.com", "secret123")
+
+	t.Setenv("AUTH_RESET_TOKEN_IN_RESPONSE", "true")
+
+	status, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password",
+		`{"email":"margaret@example.com"}`, "")
+	if status != fiber.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", status, raw)
+	}
+
+	body := decodeJSON(t, raw)
+	token := stringField(t, body, "reset_token")
+	if len(token) != 64 {
+		t.Errorf("expected a 64 character token, got %q", token)
+	}
+	if _, ok := body["expires_at"]; !ok {
+		t.Errorf("expected expires_at alongside the token: %v", body)
+	}
+}
+
+func TestConfirmPasswordResetUpdatesPasswordAndConsumesToken(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+
+	register(t, app, "Dorothy Vaughan", "dorothy@example.com", "secret123")
+
+	t.Setenv("AUTH_RESET_TOKEN_IN_RESPONSE", "true")
+	_, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password",
+		`{"email":"dorothy@example.com"}`, "")
+	token := stringField(t, decodeJSON(t, raw), "reset_token")
+
+	payload := fmt.Sprintf(`{"token":%q,"password":"newsecret123"}`, token)
+	status, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password/confirm", payload, "")
+	if status != fiber.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "message"); msg != "Password updated successfully" {
+		t.Errorf("unexpected message %q", msg)
+	}
+
+	var stored models.User
+	if err := db.Where("email = ?", "dorothy@example.com").First(&stored).Error; err != nil {
+		t.Fatalf("reloading user: %v", err)
+	}
+	if !stored.CheckPassword("newsecret123") {
+		t.Error("expected the new password to be stored")
+	}
+	if stored.CheckPassword("secret123") {
+		t.Error("expected the old password to be replaced")
+	}
+	if stored.ResetToken != nil || stored.ResetTokenExpiry != nil {
+		t.Error("expected the reset token to be consumed")
+	}
+
+	// The token is single-use.
+	status, raw = request(t, app, http.MethodPost, "/api/v1/auth/reset-password/confirm", payload, "")
+	if status != fiber.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request on token reuse, got %d: %s", status, raw)
+	}
+
+	// The account can sign in with the new password only.
+	status, _ = request(t, app, http.MethodPost, "/api/v1/auth/login",
+		`{"email":"dorothy@example.com","password":"secret123"}`, "")
+	if status != fiber.StatusUnauthorized {
+		t.Fatalf("expected the old password to be rejected, got %d", status)
+	}
+	status, _ = request(t, app, http.MethodPost, "/api/v1/auth/login",
+		`{"email":"dorothy@example.com","password":"newsecret123"}`, "")
+	if status != fiber.StatusOK {
+		t.Fatalf("expected login with the new password to succeed, got %d", status)
+	}
+}
+
+func TestConfirmPasswordResetRejectsExpiredToken(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+
+	register(t, app, "Mary Jackson", "mary@example.com", "secret123")
+
+	var user models.User
+	if err := db.Where("email = ?", "mary@example.com").First(&user).Error; err != nil {
+		t.Fatalf("reloading user: %v", err)
+	}
+	expired := "expired-token"
+	past := time.Now().Add(-time.Minute)
+	user.ResetToken = &expired
+	user.ResetTokenExpiry = &past
+	if err := db.Save(&user).Error; err != nil {
+		t.Fatalf("seeding expired token: %v", err)
+	}
+
+	status, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password/confirm",
+		`{"token":"expired-token","password":"newsecret123"}`, "")
+	if status != fiber.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "Invalid or expired reset token" {
+		t.Errorf("unexpected error %q", msg)
+	}
+}
+
+func TestConfirmPasswordResetValidatesPassword(t *testing.T) {
+	newTestDB(t)
+	app := newTestApp()
+
+	status, raw := request(t, app, http.MethodPost, "/api/v1/auth/reset-password/confirm",
+		`{"token":"anything","password":"short"}`, "")
+	if status != fiber.StatusBadRequest {
+		t.Fatalf("expected 400 Bad Request, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "password must be at least 6 characters" {
+		t.Errorf("unexpected error %q", msg)
 	}
 }

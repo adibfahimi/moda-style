@@ -5,6 +5,7 @@ import type {
   AuthResponse,
   User,
   UpdateProfileRequest,
+  PasswordResetResponse,
 } from "../types";
 
 /**
@@ -122,8 +123,14 @@ export const authService = {
     return result.user;
   },
 
-  /** Requests a password-reset e-mail for the given address. */
-  async resetPassword(email: string): Promise<void> {
+  /**
+   * Requests a password-reset token for the given address.
+   *
+   * `reset_token` is only present when the backend runs in demo delivery mode
+   * (`AUTH_RESET_TOKEN_IN_RESPONSE=true`); the SPA uses it to open the reset
+   * page without an email provider.
+   */
+  async resetPassword(email: string): Promise<PasswordResetResponse> {
     const response = await fetch(
       `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/reset-password`,
       {
@@ -137,6 +144,34 @@ export const authService = {
       const error = await response.json();
       throw new Error(error.error || "Failed to send reset email");
     }
+
+    return response.json();
+  },
+
+  /**
+   * Consumes a reset token and stores the new password.
+   *
+   * @throws Error with the backend message, or `Failed to reset password`.
+   */
+  async confirmPasswordReset(
+    token: string,
+    password: string,
+  ): Promise<{ message: string }> {
+    const response = await fetch(
+      `${API_CONFIG.AUTH_SERVICE}/api/v1/auth/reset-password/confirm`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token, password }),
+      },
+    );
+
+    if (!response.ok) {
+      const error = await response.json();
+      throw new Error(error.error || "Failed to reset password");
+    }
+
+    return response.json();
   },
 
   /** Drops the stored JWT, signing the local session out. */
