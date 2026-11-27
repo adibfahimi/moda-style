@@ -33,7 +33,7 @@ jobs:
 
       - name: Verify gofmt
         run: |
-          unformatted=$(gofmt -l common services)
+          unformatted=$(gofmt -l common services cmd)
           if [ -n "$unformatted" ]; then
             echo "The following files are not gofmt-formatted:"
             echo "$unformatted"
@@ -42,6 +42,7 @@ jobs:
 
       - name: Download modules
         run: |
+          (cd cmd/seed && GOWORK=off go mod download)
           for m in common services/auth-service services/product-service services/cart-service services/order-service services/admin-service; do
             (cd "$m" && go mod download)
           done

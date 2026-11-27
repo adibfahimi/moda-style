@@ -72,6 +72,7 @@ via the shared `common.RequireAuth` middleware.
 ```
 .
 ├── common/                 # Shared Go module: JWT, DB connection, validation helpers
+├── cmd/seed/               # Idempotent demo-data seeder (accounts + catalogue)
 ├── services/
 │   ├── auth-service/       # Registration, login, profile, password reset
 │   ├── product-service/    # Products, categories, reviews (public read API)
@@ -131,6 +132,30 @@ Once the stack is healthy the application is available at:
 | http://localhost            | Storefront (via Nginx) |
 | http://localhost/health     | Gateway health check   |
 | http://localhost/api/v1/... | Versioned API          |
+
+### Demo data and accounts
+
+With the stack running, seed a demo admin, a demo customer and a small
+catalogue (4 categories, 8 products with size/colour variants):
+
+```bash
+make seed
+```
+
+| Account  | Email                | Password       |
+| -------- | -------------------- | -------------- |
+| Admin    | `admin@moda.local`   | `admin12345`   |
+| Customer | `customer@moda.local` | `customer12345` |
+
+The seeder is idempotent: re-running it adds nothing and never overwrites a
+password changed in the app. Override the defaults with `SEED_ADMIN_EMAIL`,
+`SEED_ADMIN_PASSWORD`, `SEED_CUSTOMER_EMAIL` and `SEED_CUSTOMER_PASSWORD`; set
+`SEED_SKIP_CATALOGUE=true` to create accounts only. `make seed` targets
+`localhost:5432` (the Compose port); set `SEED_DB_HOST` to seed a different
+host.
+
+> **Demo only:** these credentials are public. Never ship them to production;
+> the seeder refuses to run when `APP_ENV=production` unless `SEED_CONFIRM=yes`.
 
 ### Running locally for development
 
@@ -292,6 +317,17 @@ Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 | `VITE_ORDER_SERVICE_URL`   | Absolute URL for the order service   |
 | `VITE_PAYMENT_SERVICE_URL` | Optional real payment service URL    |
 
+Seeder overrides (all optional, see `cmd/seed`):
+
+| Variable                  | Default                 | Description                               |
+| ------------------------- | ----------------------- | ----------------------------------------- |
+| `SEED_ADMIN_EMAIL`        | `admin@moda.local`      | Demo admin email                          |
+| `SEED_ADMIN_PASSWORD`     | `admin12345`            | Demo admin password (min. 6 characters)   |
+| `SEED_CUSTOMER_EMAIL`     | `customer@moda.local`   | Demo customer email                       |
+| `SEED_CUSTOMER_PASSWORD`  | `customer12345`         | Demo customer password (min. 6 characters) |
+| `SEED_SKIP_CATALOGUE`     | `false`                 | Create accounts without products          |
+| `SEED_CONFIRM`            | –                       | Required (`yes`) when `APP_ENV=production` |
+
 > **Security note:** `JWT_SECRET` must be set for the services to start. In
 > production generate a 256‑bit random value (e.g. `openssl rand -hex 32`) and
 > keep it out of source control.
@@ -301,7 +337,7 @@ Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 ## Testing
 
 ```bash
-make test               # all Go tests (common + every service)
+make test               # all Go tests (common, services and seeder)
 make test-frontend      # Vitest suite for the SPA
 make typecheck-frontend # tsc --build for the SPA
 make format-check-frontend # Prettier check for the SPA

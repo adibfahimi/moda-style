@@ -78,6 +78,13 @@ The `common` module is the right home for anything that must stay consistent
 across services; the duplicated table definitions are a known trade‑off tracked
 as future work (see [Roadmap](#roadmap)).
 
+The standalone `cmd/seed` module follows the same approach: it inserts demo
+users, categories, products and sizes using its own copies of the table shapes,
+so it does not depend on any service module or affect the service build graph. It
+is idempotent, refuses to run in production without `SEED_CONFIRM=yes`, and is
+invoked with `make seed` (through `GOWORK=off`, since it is not part of the Go
+workspace).
+
 ## Authentication and authorisation
 
 1. A client registers or logs in against `auth-service`.

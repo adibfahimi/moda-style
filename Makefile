@@ -9,9 +9,9 @@ GO_MODULES   := common services/auth-service services/product-service services/c
 FRONTEND_DIR := frontend
 
 .DEFAULT_GOAL := help
-.PHONY: help test test-common test-services test-cover test-frontend typecheck-frontend \
+.PHONY: help test test-root test-common test-services test-cover test-frontend typecheck-frontend \
         format-frontend format-check-frontend \
-        install-frontend build-frontend check fmt vet tidy build \
+        install-frontend build-frontend check fmt vet tidy build seed \
         run-auth run-product run-cart run-order run-admin up down logs clean
 
 ## help: list available targets
@@ -20,7 +20,12 @@ help:
 	grep -E '^## ' $(MAKEFILE_LIST) | sed 's/## /  /' | sort
 
 ## test: run every Go test across all workspace modules
-test: test-common test-services
+test: test-root test-common test-services
+
+## test-root: run tests for the standalone seeder module
+test-root:
+	@echo ">> go test ./cmd/seed/..."; \
+	(cd cmd/seed && GOWORK=off go test ./...)
 
 test-common:
 	@echo ">> go test ./common/..."; \
@@ -34,7 +39,9 @@ test-services:
 
 ## test-cover: run Go tests with a coverage summary per module
 test-cover:
-	@for m in $(GO_MODULES); do \
+	@echo ">> coverage for cmd/seed"; \
+	(cd cmd/seed && GOWORK=off go test -cover ./...) || exit 1; \
+	for m in $(GO_MODULES); do \
 		echo ">> coverage for $$m"; \
 		(cd $$m && go test -cover ./...) || exit 1; \
 	done
@@ -68,16 +75,26 @@ check: vet test format-check-frontend test-frontend typecheck-frontend
 
 ## fmt: format all Go source with gofmt
 fmt:
+	@(cd . && gofmt -w cmd)
 	@for m in $(GO_MODULES); do (cd $$m && gofmt -w .); done
 
 ## vet: run go vet across all workspace modules
 vet:
-	@for m in $(GO_MODULES); do echo ">> go vet ./$$m/..."; (cd $$m && go vet ./...) || exit 1; done
+	@echo ">> go vet ./cmd/seed/..."; (cd cmd/seed && GOWORK=off go vet ./...) || exit 1; \
+	for m in $(GO_MODULES); do echo ">> go vet ./$$m/..."; (cd $$m && go vet ./...) || exit 1; done
 
 ## tidy: sync go.mod/go.sum for every module and the workspace
 tidy:
+	(cd cmd/seed && GOWORK=off go mod tidy)
 	@for m in $(GO_MODULES); do (cd $$m && go mod tidy); done
 	go work sync
+
+## seed: create demo accounts and catalogue (needs .env and a running database)
+seed:
+	@if [ ! -f .env ]; then echo "Missing .env: run 'cp .env.example .env' first."; exit 1; fi
+	@set -a; . ./.env; set +a; \
+		echo ">> seeding $${SEED_DB_HOST:-localhost}:$${DB_PORT:-5432}/$${DB_NAME}"; \
+		(cd cmd/seed && DB_HOST=$${SEED_DB_HOST:-localhost} GOWORK=off go run .)
 
 ## build: compile every service binary into tmp/
 build:
