@@ -240,6 +240,7 @@ export default function Cart() {
                                 <div class="join border border-base-300">
                                   <button
                                     class="btn btn-sm join-item bg-base-100 hover:bg-base-200 border-0"
+                                    aria-label="Decrease quantity"
                                     onclick={() =>
                                       handleUpdateQuantity(
                                         item.id,
@@ -271,6 +272,7 @@ export default function Cart() {
                                   </div>
                                   <button
                                     class="btn btn-sm join-item bg-base-100 hover:bg-base-200 border-0"
+                                    aria-label="Increase quantity"
                                     onclick={() =>
                                       handleUpdateQuantity(
                                         item.id,

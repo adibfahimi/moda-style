@@ -368,6 +368,8 @@ code they cover (`*.test.ts` / `*.test.tsx`) and are configured in
 | `src/components/WishlistButton.test.tsx` | Guest redirect, toggle calls and busy state  |
 | `src/context/WishlistContext.test.tsx`   | Loading, refresh after toggle and error toast |
 | `src/pages/*Password.test.tsx`           | Forgot/reset forms, demo token link and errors |
+| `src/pages/{Cart,Wishlist,Profile}.test.tsx` | Cart mutations, wishlist removal, password change |
+| `src/pages/admin/Dashboard.test.tsx`     | Dashboard counters and recent activity       |
 
 Service modules are tested through a `fetch` stand-in (`installFetchMock`), so
 assertions cover the request that would go over the wire — method, path, query
