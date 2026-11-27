@@ -9,6 +9,7 @@
 package handlers
 
 import (
+	"errors"
 	"fmt"
 	"math/rand"
 	"time"
@@ -16,6 +17,7 @@ import (
 	"github.com/adibfahimi/moda-style/services/order-service/database"
 	"github.com/adibfahimi/moda-style/services/order-service/models"
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm"
 )
 
 // CartItem mirrors the cart lines of the cart service that this service reads
@@ -247,37 +249,59 @@ func ProcessPayment(c *fiber.Ctx) error {
 	}
 
 	if paymentSuccess {
-		// Payment succeeded
 		transaction.Status = "succeeded"
 		order.PaymentStatus = "paid"
 		order.PaymentIntentID = req.PaymentIntentID
 		order.Status = "processing" // Move to processing once paid
 
-		// Update stock quantities
-		if err := decreaseProductStock(&order); err != nil {
-			transaction.ErrorMessage = "Payment succeeded but failed to update stock: " + err.Error()
-		} else {
-			// Clear user's cart
-			if err := clearUserCart(userID); err != nil {
-				// Log error but don't fail the payment
-				fmt.Printf("Warning: Failed to clear cart for user %d: %v\n", userID, err)
+		// Reserve stock, record the transaction and update the order in one
+		// database transaction: a size that sold out between checkout and
+		// payment rolls everything back, so stock can never go negative and a
+		// half-decremented multi-item order is impossible.
+		err := database.DB.Transaction(func(tx *gorm.DB) error {
+			if err := decreaseProductStock(tx, &order); err != nil {
+				return err
 			}
+			if err := tx.Create(&transaction).Error; err != nil {
+				return err
+			}
+			return tx.Save(&order).Error
+		})
+
+		if err != nil {
+			if errors.Is(err, errInsufficientStock) {
+				transaction.Status = "failed"
+				transaction.ErrorMessage = "Stock ran out before the order could be completed"
+				if recordErr := database.DB.Create(&transaction).Error; recordErr != nil {
+					fmt.Printf("Warning: failed to record stock failure for order %d: %v\n", order.ID, recordErr)
+				}
+
+				return c.Status(fiber.StatusConflict).JSON(fiber.Map{
+					"success": false,
+					"error":   "Not enough stock available for one or more items",
+				})
+			}
+
+			return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+				"error": "Failed to process payment",
+			})
+		}
+
+		if err := clearUserCart(userID); err != nil {
+			fmt.Printf("Warning: Failed to clear cart for user %d: %v\n", userID, err)
 		}
 	} else {
 		// Payment failed
 		transaction.Status = "failed"
 		transaction.ErrorMessage = "Payment declined by processor"
 		order.PaymentStatus = "failed"
-	}
 
-	// Save transaction
-	if err := database.DB.Create(&transaction).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to save transaction"})
-	}
-
-	// Update order
-	if err := database.DB.Save(&order).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to update order"})
+		if err := database.DB.Create(&transaction).Error; err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "Failed to save transaction"})
+		}
+		if err := database.DB.Save(&order).Error; err != nil {
+			return c.Status(500).JSON(fiber.Map{"error": "Failed to update order"})
+		}
 	}
 
 	// Reload order with items
@@ -408,30 +432,40 @@ func simulatePaymentProcessing(paymentIntentID string) bool {
 	return true
 }
 
+// errInsufficientStock marks a reservation that lost a race with another order.
+// ProcessPayment turns it into a 409 and leaves the order payable.
+var errInsufficientStock = errors.New("insufficient stock")
+
 // decreaseProductStock subtracts the ordered quantity from every size variant of
-// the order, guarded by `stock >= quantity` so a concurrent order can never
-// push stock below zero. Items without a size ID (for example gift cards) are
-// skipped.
+// the order inside the caller's transaction. Each update is guarded by
+// `stock >= quantity`, so concurrent payments for the same size serialise on the
+// row and the loser gets errInsufficientStock instead of negative stock. If a
+// later item fails, the caller's transaction rolls back the earlier decrements.
 //
-// Items are loaded into a local slice when the caller has not preloaded them, so
-// the passed order (and any unsaved changes on it) is never overwritten.
-func decreaseProductStock(order *models.Order) error {
-	items, err := orderItems(order)
+// Items without a size ID (for example gift cards) are skipped. Items are loaded
+// into a local slice when the caller has not preloaded them, so the passed order
+// (and any unsaved changes on it) is never overwritten.
+func decreaseProductStock(tx *gorm.DB, order *models.Order) error {
+	items, err := orderItems(tx, order)
 	if err != nil {
 		return err
 	}
 
-	// Decrease stock for each item
 	for _, item := range items {
 		if item.SizeID == nil {
 			continue
 		}
-		if err := database.DB.Exec(`
+
+		result := tx.Exec(`
 			UPDATE sizes 
 			SET stock = stock - ? 
 			WHERE id = ? AND stock >= ?
-		`, item.Quantity, *item.SizeID, item.Quantity).Error; err != nil {
-			return err
+		`, item.Quantity, *item.SizeID, item.Quantity)
+		if result.Error != nil {
+			return result.Error
+		}
+		if result.RowsAffected == 0 {
+			return fmt.Errorf("%w: size %d", errInsufficientStock, *item.SizeID)
 		}
 	}
 
@@ -442,7 +476,7 @@ func decreaseProductStock(order *models.Order) error {
 // cancelled order. It is the counterpart of decreaseProductStock and is used
 // when a paid order is refunded.
 func restoreProductStock(order *models.Order) error {
-	items, err := orderItems(order)
+	items, err := orderItems(database.DB, order)
 	if err != nil {
 		return err
 	}
@@ -464,15 +498,17 @@ func restoreProductStock(order *models.Order) error {
 	return nil
 }
 
-// orderItems returns the items of an order, reading them from the database when
-// the caller passes an order without preloaded items.
-func orderItems(order *models.Order) ([]models.OrderItem, error) {
+// orderItems returns the items of an order, reading them through tx (which may
+// be the process-wide handle or a transaction) when the caller passes an order
+// without preloaded items. Running the read on the same transaction avoids
+// needing a second connection while stock rows are locked.
+func orderItems(tx *gorm.DB, order *models.Order) ([]models.OrderItem, error) {
 	if len(order.Items) > 0 {
 		return order.Items, nil
 	}
 
 	var items []models.OrderItem
-	if err := database.DB.Where("order_id = ?", order.ID).Find(&items).Error; err != nil {
+	if err := tx.Where("order_id = ?", order.ID).Find(&items).Error; err != nil {
 		return nil, err
 	}
 	return items, nil

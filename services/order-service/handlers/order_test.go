@@ -862,3 +862,98 @@ func TestCancelOrderCancelsPendingAndRefundsPaid(t *testing.T) {
 		})
 	}
 }
+
+func TestProcessPaymentRejectsStockThatSoldOutAfterCheckout(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+	seed := seedShop(t, db)
+	token := tokenFor(t, 8)
+
+	seedCartLine(t, db, 8, int(seed.dressSizeID), 2)
+	order := createOrder(t, app, token)
+
+	// Simulate another shopper buying most of the stock before this payment.
+	if err := db.Model(&testSize{}).Where("id = ?", seed.dressSizeID).Update("stock", 1).Error; err != nil {
+		t.Fatalf("reducing stock: %v", err)
+	}
+
+	status, raw := request(t, app, http.MethodPost, fmt.Sprintf("/api/v1/orders/%d/pay", order.ID),
+		`{"payment_intent_id":"pi_test_success"}`, token)
+	if status != fiber.StatusConflict {
+		t.Fatalf("expected 409 Conflict, got %d: %s", status, raw)
+	}
+	if msg := stringField(t, decodeJSON(t, raw), "error"); msg != "Not enough stock available for one or more items" {
+		t.Errorf("unexpected error %q", msg)
+	}
+
+	var stored models.Order
+	if err := db.First(&stored, order.ID).Error; err != nil {
+		t.Fatalf("reloading order: %v", err)
+	}
+	if stored.PaymentStatus != "pending" || stored.Status != "pending" {
+		t.Errorf("expected the order to stay pending, got status=%q payment=%q", stored.Status, stored.PaymentStatus)
+	}
+
+	var size testSize
+	if err := db.First(&size, seed.dressSizeID).Error; err != nil {
+		t.Fatalf("loading size: %v", err)
+	}
+	if size.Stock != 1 {
+		t.Errorf("expected stock to stay at 1, got %d", size.Stock)
+	}
+
+	var cartLines int64
+	if err := db.Model(&testCartItem{}).Where("user_id = ?", 8).Count(&cartLines).Error; err != nil {
+		t.Fatalf("counting cart lines: %v", err)
+	}
+	if cartLines != 1 {
+		t.Errorf("expected the cart to be kept, got %d lines", cartLines)
+	}
+
+	var transaction models.PaymentTransaction
+	if err := db.Where("order_id = ?", order.ID).First(&transaction).Error; err != nil {
+		t.Fatalf("loading transaction: %v", err)
+	}
+	if transaction.Status != "failed" || transaction.ErrorMessage == "" {
+		t.Errorf("expected a failed transaction with a message, got %+v", transaction)
+	}
+}
+
+func TestProcessPaymentRollsBackAPartiallyReservedOrder(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+	seed := seedShop(t, db)
+	token := tokenFor(t, 9)
+
+	seedCartLine(t, db, 9, int(seed.dressSizeID), 1)
+	seedCartLine(t, db, 9, int(seed.coatSizeID), 1)
+	order := createOrder(t, app, token)
+
+	// The second line sells out after checkout. Reserving the first line must be
+	// rolled back when the second one fails.
+	if err := db.Model(&testSize{}).Where("id = ?", seed.coatSizeID).Update("stock", 0).Error; err != nil {
+		t.Fatalf("selling out the coat: %v", err)
+	}
+
+	status, raw := request(t, app, http.MethodPost, fmt.Sprintf("/api/v1/orders/%d/pay", order.ID),
+		`{"payment_intent_id":"pi_test_success"}`, token)
+	if status != fiber.StatusConflict {
+		t.Fatalf("expected 409 Conflict, got %d: %s", status, raw)
+	}
+
+	var dressSize testSize
+	if err := db.First(&dressSize, seed.dressSizeID).Error; err != nil {
+		t.Fatalf("loading dress size: %v", err)
+	}
+	if dressSize.Stock != 3 {
+		t.Errorf("expected the first decrement to be rolled back, stock is %d", dressSize.Stock)
+	}
+
+	var stored models.Order
+	if err := db.First(&stored, order.ID).Error; err != nil {
+		t.Fatalf("reloading order: %v", err)
+	}
+	if stored.PaymentStatus != "pending" || stored.Status != "pending" {
+		t.Errorf("expected the order to stay pending, got status=%q payment=%q", stored.Status, stored.PaymentStatus)
+	}
+}

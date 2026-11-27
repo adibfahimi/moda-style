@@ -128,7 +128,9 @@ cannot take over the account) and clears any pending reset token.
    status `pending`.
 5. The SPA calls `POST /api/v1/orders/:id/pay`. `order-service` simulates the
    payment, records a `payment_transactions` row, marks the order `paid` /
-   `processing`, decrements size stock, and clears the cart.
+   `processing`, atomically reserves stock for every size, and clears the cart.
+   If a variant sold out since checkout, the stock updates roll back and the
+   order stays payable.
 6. `GET /api/v1/orders/my-orders` returns the user's order history.
 
 ## Frontend
@@ -182,7 +184,8 @@ See the `Makefile` for the exact commands.
 Ideas that are intentionally left out of the current scope:
 
 - Move the duplicated `orders`/`order_items` models into `common` to remove drift risk.
-- Introduce optimistic concurrency / row locking around stock decrements.
+- Make cancellation/refund idempotent so concurrent cancel requests cannot
+  restore stock twice.
 - Replace simulated payments with a real provider behind the existing
   `paymentService` seam.
 - Add structured logging and request IDs across services.
