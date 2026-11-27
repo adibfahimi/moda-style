@@ -66,7 +66,7 @@ services:
     ports:
       - "8002:8002"
     healthcheck:
-      test: ["CMD", "/app/main", "--healthcheck"]
+      test: ["CMD", "/app/product-service", "--healthcheck"]
       interval: 10s
       timeout: 5s
       retries: 5
