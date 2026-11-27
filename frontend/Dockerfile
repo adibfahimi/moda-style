@@ -1,28 +1,24 @@
 # Build stage
-FROM node:20-alpine AS builder
+#
+# Matches the toolchain used by CI: Bun installs from the committed lockfile so
+# the image build is reproducible. Using npm here would ignore bun.lock and
+# resolve fresh dependency versions on every build.
+FROM oven/bun:1-alpine AS builder
 
 WORKDIR /app
 
-# Copy package files
-COPY package.json ./
-COPY bun.lockb* package-lock.json* yarn.lock* pnpm-lock.yaml* ./
+COPY package.json bun.lock ./
+RUN bun install --frozen-lockfile
 
-# Install dependencies (try bun first, fallback to npm)
-RUN npm install
-
-# Copy source code
 COPY . .
-
-# Build the application
-RUN npm run build
+RUN bun run build
 
 # Production stage
 FROM nginx:alpine
 
-# Copy built assets to nginx
 COPY --from=builder /app/dist /usr/share/nginx/html
 
-# Copy nginx config for SPA routing
+# SPA history-mode fallback: unknown paths are served index.html.
 RUN echo 'server { \
     listen 80; \
     root /usr/share/nginx/html; \
