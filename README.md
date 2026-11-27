@@ -305,6 +305,7 @@ Configuration is supplied through environment variables (see `.env.example`).
 | `DB_SSL_MODE` |          | `disable` | GORM/postgres `sslmode`              |
 | `CORS_ORIGINS` |         | `*`       | Comma‑separated allowed browser origins (set explicitly in production) |
 | `AUTH_RESET_TOKEN_IN_RESPONSE` | | `false` | Demo only: return the reset token in the API response so the SPA can link to `/reset-password` without email |
+| `AUTH_RATE_LIMIT_PER_MINUTE` | | `10` | Credential attempts allowed per minute and client IP |
 
 Frontend build-time overrides (optional, see `frontend/src/config/api.ts`):
 

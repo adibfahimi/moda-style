@@ -1,6 +1,8 @@
 package main
 
 import (
+	"os"
+	"strconv"
 	"time"
 
 	"github.com/adibfahimi/moda-style/common"
@@ -34,8 +36,15 @@ func main() {
 
 	// Credential endpoints share one limiter so a caller cannot spread guesses
 	// across login, registration and password reset. Ten attempts per minute
-	// and IP is generous for humans but stops scripted brute force.
-	authLimiter := common.NewRateLimiter(10, time.Minute)
+	// and IP is generous for humans but stops scripted brute force. Demos and
+	// E2E runs can raise it with AUTH_RATE_LIMIT_PER_MINUTE.
+	authLimit := 10
+	if value := os.Getenv("AUTH_RATE_LIMIT_PER_MINUTE"); value != "" {
+		if parsed, err := strconv.Atoi(value); err == nil && parsed > 0 {
+			authLimit = parsed
+		}
+	}
+	authLimiter := common.NewRateLimiter(authLimit, time.Minute)
 
 	auth := api.Group("/auth")
 	auth.Post("/register", authLimiter, handlers.Register)
