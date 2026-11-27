@@ -6,7 +6,6 @@ import (
 	"github.com/adibfahimi/moda-style/services/admin-service/handlers"
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/logger"
 )
 
 func main() {
@@ -22,13 +21,12 @@ func main() {
 	})
 
 	// Middleware
+	app.Use(common.RequestID())
+	app.Use(common.RequestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
-	}))
-
-	app.Use(logger.New(logger.Config{
-		Format: "[${time}] ${status} - ${method} ${path} (${latency})\n",
 	}))
 
 	// Health check
@@ -86,5 +84,5 @@ func main() {
 	admin.Put("/orders/:id", handlers.UpdateOrderStatus)
 	admin.Delete("/orders/:id", handlers.DeleteOrder)
 
-	app.Listen(":8004")
+	common.ListenAndShutdown(app, ":8004")
 }

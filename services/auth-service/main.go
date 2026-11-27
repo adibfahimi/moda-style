@@ -18,6 +18,9 @@ func main() {
 
 	app := fiber.New()
 
+	app.Use(common.RequestID())
+	app.Use(common.RequestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
@@ -41,5 +44,5 @@ func main() {
 	auth.Patch("/profile", common.RequireAuth, handlers.UpdateProfile)
 	auth.Post("/reset-password", authLimiter, handlers.ResetPassword)
 
-	app.Listen(":8001")
+	common.ListenAndShutdown(app, ":8001")
 }

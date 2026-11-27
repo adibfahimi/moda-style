@@ -341,6 +341,10 @@ backend fails. There is no network access and no database involved.
 - [`docs/architecture.md`](docs/architecture.md) — deeper design notes, data
   model, request lifecycle, and roadmap.
 
+Every request carries an `X-Request-ID` header (reused when supplied by the
+client) that also appears in the service access logs, and services shut down
+gracefully on `SIGTERM`.
+
 ---
 
 ## License

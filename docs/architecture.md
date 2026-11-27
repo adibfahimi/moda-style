@@ -136,6 +136,15 @@ The SPA is SolidJS + TypeScript, bundled by Vite. Routing is handled by
 - The admin service installs a custom Fiber `ErrorHandler` so unexpected errors
   still return the standard error envelope.
 
+## Observability and lifecycle
+
+Every service installs `common.RequestID` and `common.RequestLogger`. The
+middleware reuses an inbound `X-Request-ID` (or generates one), echoes it on the
+response, and writes it into each access-log line, so a client report can be
+matched to a log entry. On `SIGINT`/`SIGTERM` the services call Fiber's graceful
+shutdown and allow in-flight requests up to ten seconds to finish, which keeps
+Docker redeploys from cutting active checkouts off mid-request.
+
 ## Testing strategy
 
 - **Unit tests** cover pure logic (token generation, validation formatting,

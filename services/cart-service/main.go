@@ -17,6 +17,9 @@ func main() {
 
 	app := fiber.New()
 
+	app.Use(common.RequestID())
+	app.Use(common.RequestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
@@ -37,5 +40,5 @@ func main() {
 	api.Get("/wishlist", common.RequireAuth, handlers.GetWishlist)
 	api.Post("/wishlist/:product_id", common.RequireAuth, handlers.ToggleWishlistItem)
 
-	app.Listen(":8003")
+	common.ListenAndShutdown(app, ":8003")
 }

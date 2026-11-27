@@ -16,6 +16,9 @@ func main() {
 
 	app := fiber.New()
 
+	app.Use(common.RequestID())
+	app.Use(common.RequestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
@@ -37,5 +40,5 @@ func main() {
 	// Protected review routes (require authentication)
 	api.Post("/products/:id/reviews", common.RequireAuth, handlers.CreateReview)
 
-	app.Listen(":8002")
+	common.ListenAndShutdown(app, ":8002")
 }

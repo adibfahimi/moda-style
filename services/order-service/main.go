@@ -7,7 +7,6 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"github.com/gofiber/fiber/v2/middleware/cors"
-	"github.com/gofiber/fiber/v2/middleware/logger"
 )
 
 func main() {
@@ -21,12 +20,13 @@ func main() {
 	})
 
 	// Middleware
+	app.Use(common.RequestID())
+	app.Use(common.RequestLogger())
+
 	app.Use(cors.New(cors.Config{
 		AllowOrigins: common.CORSOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 	}))
-
-	app.Use(logger.New())
 
 	// Health check
 	app.Get("/health", func(c *fiber.Ctx) error {
@@ -44,5 +44,5 @@ func main() {
 	api.Post("/orders/:id/cancel", common.RequireAuth, handlers.CancelOrder)
 
 	// Start server
-	app.Listen(":8005")
+	common.ListenAndShutdown(app, ":8005")
 }
