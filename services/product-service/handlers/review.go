@@ -83,10 +83,11 @@ func CreateReview(c *fiber.Ctx) error {
 		return common.SendErrorResponse(c, fiber.StatusUnauthorized, "User not authenticated")
 	}
 
-	// TODO: bro we dont have any userName
+	// RequireAuth copies the display name from the token into Locals; fall back
+	// for tokens issued before the claim existed.
 	userName, _ := c.Locals("userName").(string)
 	if userName == "" {
-		userName = "Anonymous" // Fallback
+		userName = "Anonymous"
 	}
 
 	var req CreateReviewRequest
