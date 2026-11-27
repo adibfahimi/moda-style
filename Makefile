@@ -10,7 +10,7 @@ FRONTEND_DIR := frontend
 
 .DEFAULT_GOAL := help
 .PHONY: help test test-root test-common test-services test-cover test-frontend typecheck-frontend \
-        format-frontend format-check-frontend \
+        format-frontend format-check-frontend test-e2e \
         install-frontend build-frontend check fmt vet tidy build seed \
         run-auth run-product run-cart run-order run-admin up down logs clean
 
@@ -61,6 +61,10 @@ format-frontend:
 ## format-check-frontend: verify the SPA is Prettier-formatted
 format-check-frontend:
 	cd $(FRONTEND_DIR) && bun run format:check
+
+## test-e2e: run Playwright against the running stack (needs make seed)
+test-e2e:
+	cd $(FRONTEND_DIR) && bun run test:e2e
 
 ## build-frontend: produce the production SPA bundle into frontend/dist
 build-frontend:

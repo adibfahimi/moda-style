@@ -102,7 +102,7 @@ via the shared `common.RequireAuth` middleware.
 | Styling        | Tailwind CSS v4 + daisyUI 5                                       |
 | Gateway        | Nginx (reverse proxy + SPA fallback)                              |
 | Orchestration  | Docker / Docker Compose                                           |
-| Tests          | Go `testing`, pure‑Go SQLite (`github.com/glebarez/sqlite`), Vitest |
+| Tests          | Go `testing`, pure‑Go SQLite (`github.com/glebarez/sqlite`), Vitest, Playwright |
 | Formatting     | `gofmt` (Go), Prettier (SPA)                                      |
 
 ---
@@ -341,6 +341,7 @@ make test               # all Go tests (common, services and seeder)
 make test-frontend      # Vitest suite for the SPA
 make typecheck-frontend # tsc --build for the SPA
 make format-check-frontend # Prettier check for the SPA
+make test-e2e           # Playwright against the running stack (needs make seed)
 make test-cover         # Go coverage summary
 make check              # everything CI runs
 ```
@@ -375,6 +376,27 @@ Service modules are tested through a `fetch` stand-in (`installFetchMock`), so
 assertions cover the request that would go over the wire — method, path, query
 string, JSON body, bearer token — and the message surfaced to the UI when the
 backend fails. There is no network access and no database involved.
+
+### End-to-end
+
+The Playwright suite lives in `frontend/e2e` and drives the real stack through
+Nginx: register, browse, wishlist, cart, checkout, password reset and the admin
+console. It needs a running Compose stack and seeded data:
+
+```bash
+docker compose up -d --build
+make seed
+cd frontend
+bunx playwright install chromium   # once per machine
+bun run test:e2e                   # or: make test-e2e
+```
+
+The default target is `http://localhost`; set `E2E_BASE_URL` to point at another
+origin. Specs create their own shopper accounts, but the admin spec uses the
+seeded `admin@moda.local` account (override with `E2E_ADMIN_EMAIL` and
+`E2E_ADMIN_PASSWORD`). CI runs this suite weekly and on demand through
+[`.github/workflows/e2e.yml`](.github/workflows/e2e.yml), not on every pull
+request.
 
 ---
 
