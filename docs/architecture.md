@@ -184,8 +184,6 @@ See the `Makefile` for the exact commands.
 Ideas that are intentionally left out of the current scope:
 
 - Move the duplicated `orders`/`order_items` models into `common` to remove drift risk.
-- Make cancellation/refund idempotent so concurrent cancel requests cannot
-  restore stock twice.
 - Replace simulated payments with a real provider behind the existing
   `paymentService` seam.
 - Add structured logging and request IDs across services.

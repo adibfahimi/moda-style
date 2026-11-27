@@ -957,3 +957,67 @@ func TestProcessPaymentRollsBackAPartiallyReservedOrder(t *testing.T) {
 		t.Errorf("expected the order to stay pending, got status=%q payment=%q", stored.Status, stored.PaymentStatus)
 	}
 }
+
+func TestCancelOrderConcurrentRequestsRestoreStockOnce(t *testing.T) {
+	db := newTestDB(t)
+	app := newTestApp()
+	seed := seedShop(t, db)
+	token := tokenFor(t, 16)
+
+	seedCartLine(t, db, 16, int(seed.dressSizeID), 1)
+	order := createOrder(t, app, token)
+
+	payPath := fmt.Sprintf("/api/v1/orders/%d/pay", order.ID)
+	if status, raw := request(t, app, http.MethodPost, payPath,
+		`{"payment_intent_id":"pi_test_success"}`, token); status != fiber.StatusOK {
+		t.Fatalf("expected 200 OK, got %d: %s", status, raw)
+	}
+
+	// Paying takes the only dress out of stock (3 -> 2).
+	cancelPath := fmt.Sprintf("/api/v1/orders/%d/cancel", order.ID)
+	statuses := make(chan int, 2)
+	for i := 0; i < 2; i++ {
+		go func() {
+			req := httptest.NewRequest(http.MethodPost, cancelPath, nil)
+			req.Header.Set("Authorization", "Bearer "+token)
+			resp, err := app.Test(req)
+			if err != nil {
+				statuses <- 0
+				return
+			}
+			statuses <- resp.StatusCode
+		}()
+	}
+
+	var accepted, rejected int
+	for i := 0; i < 2; i++ {
+		switch status := <-statuses; status {
+		case fiber.StatusOK:
+			accepted++
+		case fiber.StatusBadRequest:
+			rejected++
+		default:
+			t.Fatalf("unexpected cancel status %d", status)
+		}
+	}
+	if accepted != 1 || rejected != 1 {
+		t.Fatalf("expected one cancel to win, got %d accepted and %d rejected", accepted, rejected)
+	}
+
+	// Stock is restored exactly once: 2 + 1, not 2 + 2.
+	var size testSize
+	if err := db.First(&size, seed.dressSizeID).Error; err != nil {
+		t.Fatalf("loading size: %v", err)
+	}
+	if size.Stock != 3 {
+		t.Errorf("expected stock to be restored once to 3, got %d", size.Stock)
+	}
+
+	var stored models.Order
+	if err := db.First(&stored, order.ID).Error; err != nil {
+		t.Fatalf("reloading order: %v", err)
+	}
+	if stored.Status != "cancelled" || stored.PaymentStatus != "refunded" {
+		t.Errorf("expected a cancelled/refunded order, got status=%q payment=%q", stored.Status, stored.PaymentStatus)
+	}
+}

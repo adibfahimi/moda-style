@@ -365,9 +365,12 @@ func GetOrderByID(c *fiber.Ctx) error {
 // CancelOrder cancels one of the caller's orders.
 //
 // Only "pending" and "processing" orders can be cancelled; anything further
-// along the pipeline returns 400. Cancelling a paid order also marks it
-// "refunded" and puts the reserved stock back into the sizes table. The Stripe
-// refund call is still a TODO.
+// along the pipeline returns 400. The status transition is an atomic
+// conditional update, so two concurrent cancel requests cannot both restore
+// stock: exactly one claims the order and the other sees a non-cancellable
+// state. A paid order is marked "refunded" and its stock is restored in the same
+// transaction as the status change; if restoration fails, the cancellation is
+// rolled back. The Stripe refund call is still a TODO.
 func CancelOrder(c *fiber.Ctx) error {
 	userID, ok := c.Locals("userID").(uint)
 	if !ok {
@@ -380,25 +383,51 @@ func CancelOrder(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"error": "Order not found"})
 	}
 
-	// Can only cancel pending or processing orders
+	// Can only cancel pending or processing orders. This pre-check produces the
+	// friendly message; the conditional UPDATE below is what actually enforces
+	// it under concurrency.
 	if order.Status != "pending" && order.Status != "processing" {
 		return c.Status(400).JSON(fiber.Map{"error": "Cannot cancel order in current status"})
 	}
 
-	// If paid, we would need to initiate refund with Stripe
-	if order.PaymentStatus == "paid" {
-		// TODO: Integrate with Stripe refund API
-		order.PaymentStatus = "refunded"
-
-		// Restore stock
-		if err := restoreProductStock(&order); err != nil {
-			return c.Status(500).JSON(fiber.Map{"error": "Failed to restore stock"})
+	err := database.DB.Transaction(func(tx *gorm.DB) error {
+		claim := tx.Model(&models.Order{}).
+			Where("id = ? AND user_id = ? AND status IN ?", order.ID, userID, []string{"pending", "processing"}).
+			Update("status", "cancelled")
+		if claim.Error != nil {
+			return claim.Error
 		}
+		if claim.RowsAffected == 0 {
+			return errOrderNotCancellable
+		}
+
+		if err := tx.Where("id = ?", order.ID).First(&order).Error; err != nil {
+			return err
+		}
+
+		if order.PaymentStatus == "paid" {
+			// TODO: Integrate with Stripe refund API
+			if err := restoreProductStock(tx, &order); err != nil {
+				return err
+			}
+			if err := tx.Model(&order).Update("payment_status", "refunded").Error; err != nil {
+				return err
+			}
+			order.PaymentStatus = "refunded"
+		}
+
+		return nil
+	})
+
+	if err != nil {
+		if errors.Is(err, errOrderNotCancellable) {
+			return c.Status(400).JSON(fiber.Map{"error": "Cannot cancel order in current status"})
+		}
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to cancel order"})
 	}
 
-	order.Status = "cancelled"
-	if err := database.DB.Save(&order).Error; err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to cancel order"})
+	if err := database.DB.Preload("Items").First(&order, order.ID).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to load order details"})
 	}
 
 	return c.JSON(fiber.Map{
@@ -435,6 +464,10 @@ func simulatePaymentProcessing(paymentIntentID string) bool {
 // errInsufficientStock marks a reservation that lost a race with another order.
 // ProcessPayment turns it into a 409 and leaves the order payable.
 var errInsufficientStock = errors.New("insufficient stock")
+
+// errOrderNotCancellable marks a cancellation that lost a race with another
+// request for the same order. Only the winner is allowed to restore stock.
+var errOrderNotCancellable = errors.New("order is not cancellable")
 
 // decreaseProductStock subtracts the ordered quantity from every size variant of
 // the order inside the caller's transaction. Each update is guarded by
@@ -473,10 +506,10 @@ func decreaseProductStock(tx *gorm.DB, order *models.Order) error {
 }
 
 // restoreProductStock gives back the quantity of every size variant of a
-// cancelled order. It is the counterpart of decreaseProductStock and is used
-// when a paid order is refunded.
-func restoreProductStock(order *models.Order) error {
-	items, err := orderItems(database.DB, order)
+// cancelled order inside the caller's transaction. It is the counterpart of
+// decreaseProductStock and is used when a paid order is refunded.
+func restoreProductStock(tx *gorm.DB, order *models.Order) error {
+	items, err := orderItems(tx, order)
 	if err != nil {
 		return err
 	}
@@ -486,7 +519,7 @@ func restoreProductStock(order *models.Order) error {
 		if item.SizeID == nil {
 			continue
 		}
-		if err := database.DB.Exec(`
+		if err := tx.Exec(`
 			UPDATE sizes 
 			SET stock = stock + ? 
 			WHERE id = ?
