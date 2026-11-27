@@ -58,7 +58,7 @@ export const WishlistProvider: ParentComponent = (props) => {
     try {
       const wishlist = await cartService.getWishlist();
       setState({
-        items: wishlist.items,
+        items: wishlist.items ?? [],
         count: wishlist.count,
         isLoading: false,
       });
@@ -80,7 +80,7 @@ export const WishlistProvider: ParentComponent = (props) => {
   });
 
   const isWishlisted = (productId: number) =>
-    state.items.some((item) => item.product_id === productId);
+    (state.items ?? []).some((item) => item.product_id === productId);
 
   const toggle = async (productId: number) => {
     try {

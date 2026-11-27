@@ -57,7 +57,7 @@ export const CartProvider: ParentComponent = (props) => {
       setState({ isLoading: true });
       const cart = await cartService.getCart();
       setState({
-        items: cart.items,
+        items: cart.items ?? [],
         subtotal: cart.subtotal,
         count: cart.count,
         isLoading: false,

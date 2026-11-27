@@ -1,4 +1,4 @@
-import { createSignal, Show, onMount } from "solid-js";
+import { createSignal, createEffect, Show } from "solid-js";
 import { useNavigate } from "@solidjs/router";
 import Navbar from "../components/Navbar";
 import { useAuth } from "../context/AuthContext";
@@ -23,15 +23,20 @@ export default function Profile() {
   const [passwordSuccess, setPasswordSuccess] = createSignal("");
   const [passwordLoading, setPasswordLoading] = createSignal(false);
 
-  onMount(() => {
-    if (!auth.isAuthenticated) {
+  // Redirect only once the session has been restored. A hard refresh starts
+  // with isLoading=true, and navigating on the initial "not authenticated"
+  // value would bounce signed-in users to the login page.
+  createEffect(() => {
+    if (!auth.isLoading && !auth.isAuthenticated) {
       navigate("/login");
-      return;
     }
+  });
 
-    if (auth.user) {
-      setName(auth.user.name);
-      setEmail(auth.user.email);
+  createEffect(() => {
+    const user = auth.user;
+    if (user && !isEditing()) {
+      setName(user.name);
+      setEmail(user.email);
     }
   });
 
